@@ -1,0 +1,358 @@
+/* The tube: glass, phosphor and all the small imperfections. */
+.tube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  /* Clip, not hidden: hidden boxes can still be scrolled by focus, which would slide the picture away. */
+  /* Late-60s tubes: squarer, flatter and wider than the bubbles of the decade before. */
+  border-radius: 6.5% / 8%;
+  background: radial-gradient(95% 90% at 46% 42%, #2f332f, #141613 72%);
+  box-shadow: 0 0 0 max(3px, 0.42cqw) #0b0b0c, inset 0 0 3cqw rgb(0 0 0 / 0.8);
+  isolation: isolate;
+}
+
+/* The Color and Tint knobs act on this wrapper. */
+.signal {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  visibility: hidden;
+}
+
+/* After a channel change, the vertical hold takes a moment to catch. */
+.tv[data-tuning="false"] .signal > .picture > * {
+  animation: vertical-hold 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes vertical-hold {
+  0% { transform: translateY(-13%) skewX(1.2deg); }
+  45% { transform: translateY(3%) skewX(-0.5deg); }
+  72% { transform: translateY(-1%); }
+  100% { transform: none; }
+}
+
+.picture {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  color: var(--phosphor);
+  background: #111;
+  /* Color bleed: the chroma never quite lines up with the picture on an analog set. */
+  text-shadow: 0.02em 0 0 rgb(255 40 70 / 0.32), -0.02em 0 0 rgb(0 200 255 / 0.28), 0 0 0.28em rgb(255 250 235 / 0.22);
+  overflow: clip;
+}
+
+.tube--on .signal {
+  visibility: visible;
+  animation: tube-warm-up 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* With the set off, the whole tube is a switch. */
+.tube__switch {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Tubes need a moment: a line of light, then the picture opens and settles. */
+@keyframes tube-warm-up {
+  0% { transform: scale(0.55, 0.004); filter: brightness(4); opacity: 0; }
+  8% { transform: scale(0.85, 0.006); filter: brightness(4); opacity: 1; }
+  34% { transform: scale(1, 0.012); filter: brightness(3); }
+  /* Degaussing: the colours swim, then settle. */
+  62% { transform: scale(1, 1.02); filter: brightness(1.5) contrast(0.85) hue-rotate(110deg) saturate(1.5); }
+  82% { filter: hue-rotate(-34deg); }
+  100% { transform: none; filter: none; }
+}
+
+/* Switching off collapses to a dot that lingers. */
+.tube::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: 0.6cqw;
+  height: 0.6cqw;
+  margin: -0.3cqw;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 1.4cqw 0.5cqw rgb(225 235 235 / 0.85);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tube.tube--was-on:not(.tube--on)::after {
+  animation: tube-dot 1.3s ease-out;
+}
+
+@keyframes tube-dot {
+  0% { opacity: 1; transform: scale(7, 0.3); }
+  12% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.2); }
+}
+
+.static {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.static--on { opacity: 1; }
+
+/* A weak signal: snow showing through whatever's left of the picture. */
+.static--faint { opacity: 0.1; mix-blend-mode: screen; }
+
+.tube__scan,
+.tube__grain,
+.tube__band,
+.tube__flicker,
+.tube__hum {
+  display: none;
+}
+
+.tube--on .tube__scan,
+.tube--on .tube__grain,
+.tube--on .tube__band,
+.tube--on .tube__flicker,
+.tube--on .tube__hum {
+  display: block;
+}
+
+/* A soft beam profile, sized to this screen's device pixels in Television.tsx. */
+.tube__scan {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background-image: var(--raster);
+  background-size: var(--raster-size);
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+.tube__grain {
+  position: absolute;
+  inset: -200px;
+  z-index: 3;
+  background-image: var(--grain);
+  /* There's always a little snow in a broadcast signal. */
+  opacity: 0.04;
+  pointer-events: none;
+  animation: grain-shift 0.28s steps(1) infinite;
+}
+
+/* The brightness is never quite steady. */
+.tube__flicker {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #000;
+  /* The resting value matters: with animation off, this layer must not black out the picture. */
+  opacity: 0.025;
+  pointer-events: none;
+  animation: tube-flicker 0.9s steps(1) infinite;
+}
+
+@keyframes tube-flicker {
+  0% { opacity: 0.02; }
+  11% { opacity: 0.05; }
+  23% { opacity: 0.012; }
+  37% { opacity: 0.04; }
+  52% { opacity: 0.018; }
+  64% { opacity: 0.06; }
+  78% { opacity: 0.025; }
+  89% { opacity: 0.04; }
+}
+
+/* A band of snow: after every channel change, and whenever the signal stumbles. */
+.tube__band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--band-y, 40%);
+  z-index: 3;
+  height: var(--band-h, 7%);
+  background-image: var(--grain);
+  background-size: 90px 90px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tv[data-tuning="false"] .tube__band {
+  animation: band-settle 0.34s steps(5);
+}
+
+@keyframes band-settle {
+  0% { opacity: 0.85; top: 8%; height: 22%; }
+  50% { opacity: 0.55; top: 54%; height: 12%; }
+  100% { opacity: 0; top: 88%; height: 4%; }
+}
+
+.tube[data-glitch="band"] .tube__band {
+  animation: band-stumble 0.3s steps(4);
+}
+
+@keyframes band-stumble {
+  0%, 100% { opacity: 0; }
+  25% { opacity: 0.8; background-position: 20px 10px; }
+  50% { opacity: 0.5; background-position: -30px 40px; }
+  75% { opacity: 0.75; background-position: 44px -24px; }
+}
+
+/* A sync tear: the picture loses its grip, and grabs it again. */
+.tube[data-glitch="tear"] .picture {
+  animation: sync-tear 0.24s steps(1);
+}
+
+.tube[data-glitch="tear"] .tube__band {
+  animation: band-stumble 0.24s steps(3);
+}
+
+@keyframes sync-tear {
+  0% { transform: translateX(1.6%) skewX(-1.6deg); }
+  30% { transform: translateX(-1%) skewX(1deg); }
+  60% { transform: translateX(0.6%); }
+  85% { transform: none; }
+}
+
+/* Ghosting: a faint second copy of the picture, from a reflected signal. */
+.tube[data-glitch="ghost"] .picture :is(h1, h2, .answer__text, .ident__category, .ad__brand) {
+  text-shadow: 0.9cqw 0 0 rgb(255 255 255 / 0.24);
+}
+
+/* The vertical hold slips, and the picture rolls right round. */
+.tube[data-glitch="roll"] .picture {
+  animation: hold-slip 0.62s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+@keyframes hold-slip {
+  0% { transform: translateY(0); }
+  45% { transform: translateY(-18%); }
+  75% { transform: translateY(5%); }
+  100% { transform: none; }
+}
+
+/* A bright picture makes the whole raster breathe: the tube's voltage sags. */
+.room[data-lamp="right"] .picture {
+  animation: raster-breathe 0.36s ease-out;
+}
+
+@keyframes raster-breathe {
+  0% { transform: scale(1.018); }
+}
+
+/* A wrong answer shakes the signal, too. */
+.room[data-lamp="wrong"] .tube__band {
+  animation: band-stumble 0.3s steps(4);
+}
+
+@keyframes grain-shift {
+  0% { transform: translate(0, 0); }
+  14% { transform: translate(-61px, 38px); }
+  28% { transform: translate(44px, -83px); }
+  42% { transform: translate(-97px, -29px); }
+  56% { transform: translate(71px, 53px); }
+  70% { transform: translate(-19px, 97px); }
+  84% { transform: translate(103px, -41px); }
+}
+
+/* The soft band that drifts up a picture on mains hum. */
+.tube__hum {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  height: 26%;
+  background: linear-gradient(transparent, rgb(255 255 255 / 0.05), transparent);
+  pointer-events: none;
+  animation: hum-drift 6s linear infinite;
+}
+
+@keyframes hum-drift {
+  from { transform: translateY(420%); }
+  to { transform: translateY(-110%); }
+}
+
+/* The picture falls away toward the curved edges. */
+.tube__edge {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  background: radial-gradient(82% 82% at 50% 48%, transparent 66%, rgb(0 0 0 / 0.44));
+  box-shadow: inset 0 0 1.5cqw 0.3cqw rgb(0 0 0 / 0.62);
+  pointer-events: none;
+}
+
+/* The room, reflected in the glass: a window pane, and a lip of light below. */
+.tube__glass {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 10% at 50% 101%, rgb(255 255 255 / 0.1), transparent),
+    radial-gradient(90% 46% at 40% -6%, rgb(255 255 255 / 0.06), transparent 72%);
+  pointer-events: none;
+}
+
+/* The window behind you, reflected. It moves slightly as you do. */
+.tube__glass::before {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  background: linear-gradient(118deg, transparent 7%, rgb(255 250 235 / 0.07) 7.5% 17%, transparent 17.5% 18.5%, rgb(255 250 235 / 0.05) 19% 25%, transparent 25.5%);
+  transform: translate(var(--glass-x, 0), var(--glass-y, 0));
+}
+
+.tube:not(.tube--on) .tube__glass {
+  background:
+    radial-gradient(60% 10% at 50% 101%, rgb(255 255 255 / 0.16), transparent),
+    radial-gradient(90% 46% at 40% -6%, rgb(255 255 255 / 0.14), transparent 72%);
+}
+
+.tube:not(.tube--on) .tube__glass::before {
+  background: linear-gradient(118deg, transparent 7%, rgb(255 250 235 / 0.15) 7.5% 17%, transparent 17.5% 18.5%, rgb(255 250 235 / 0.1) 19% 25%, transparent 25.5%);
+}
+
+/* ---------- Adaptive quality: see quality.ts ---------- */
+[data-quality="low"] .tube__hum,
+[data-quality="low"] .tube__grain,
+[data-quality="minimal"] .tube__hum,
+[data-quality="minimal"] .tube__grain {
+  animation: none;
+}
+
+/* Blending against a moving picture isn't free, and it's the first luxury to go. */
+[data-quality="low"] .tube__scan,
+[data-quality="minimal"] .tube__scan,
+[data-quality="low"] .tube__flicker,
+[data-quality="minimal"] .tube__flicker,
+[data-quality="minimal"] .tube__hum {
+  display: none;
+}
+
+[data-quality="minimal"] .ground__art {
+  animation-duration: 60s;
+}
+
+/* With reduced motion, a steady picture: no flicker, shimmer or drifting bars at all. */
+@media (prefers-reduced-motion: reduce) {
+  .tube__flicker,
+  .tube__hum,
+  .tube__band {
+    display: none !important;
+  }
+}

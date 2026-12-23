@@ -1,0 +1,580 @@
+/* A dim living room, framed tight: one shelf, one wall, and what's on the set. */
+.room {
+  --tv-width: min(94vw, max(640px, calc((100dvh - clamp(110px, 25vh, 220px)) * 1.46)), 1240px);
+  /* The space either side of the set, which the two props live in. */
+  --side: calc((100vw - var(--tv-width)) / 2);
+  --shelf: clamp(44px, 8.5vh, 82px);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 100dvh;
+  padding-bottom: var(--shelf);
+  overflow: clip;
+  background: #0c0806;
+}
+
+/* Teak panelling, barely lit: you can just make out the boards where the light reaches them. */
+.wall {
+  position: absolute;
+  inset: 0;
+  background-color: #120b07;
+  background-image:
+    radial-gradient(30% 56% at 100% 72%, rgb(240 80 40 / 0.2), transparent 74%),
+    radial-gradient(24% 34% at 0% 84%, rgb(255 180 100 / 0.08), transparent 74%),
+    radial-gradient(90% 90% at 50% 52%, transparent 30%, rgb(3 2 1 / 0.86)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='900' preserveAspectRatio='none'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .0016' numOctaves='3' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 .34 0 0 0 0 .2 0 0 0 0 .1 .62 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: auto, auto, auto, 100% 100%;
+}
+
+/* ---------- The glow: the picture is the brightest thing in this room ----------
+   A wide wash across the wall, a hot halo hugging the set, and the panelling
+   drawn over the top, so the boards show up wherever the light falls on them. */
+.room__spill {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--shelf) - 10vh);
+  width: calc(var(--tv-width) * 1.75);
+  height: calc(var(--tv-width) * 1.16);
+  margin-left: calc(var(--tv-width) * -0.875);
+  border-radius: 50%;
+  /* A hot core that dies away, so the corners of the room stay dark. */
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 88%, transparent) 48%, color-mix(in srgb, var(--glow) 46%, transparent) 66%, color-mix(in srgb, var(--glow) 12%, transparent) 85%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: --glow 0.18s, opacity 0.9s ease-out;
+}
+
+.room--on .room__spill {
+  opacity: 0.9;
+  animation: set-glow 4.6s linear infinite;
+}
+
+/* TV light never sits still: it jumps with the picture. */
+@keyframes set-glow {
+  0%, 100% { opacity: 0.9; }
+  9% { opacity: 0.74; }
+  14% { opacity: 0.95; }
+  31% { opacity: 0.82; }
+  38% { opacity: 1; }
+  52% { opacity: 0.78; }
+  60% { opacity: 0.92; }
+  78% { opacity: 0.7; }
+  86% { opacity: 0.96; }
+}
+
+/* Static is white, so the room flashes pale every time the channel changes. */
+.tv[data-tuning="true"] .tv__light { --light: #dfe6ea; }
+
+.room__boards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.62) 0 3px, rgb(255 225 190 / 0.08) 3px 4px, transparent 4px 148px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='900' preserveAspectRatio='none'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.12 .006' numOctaves='3' seed='21'/%3E%3CfeColorMatrix values='0 0 0 0 .03 0 0 0 0 .015 0 0 0 0 .005 .9 0 0 0 -.27'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: auto, 100% 100%;
+}
+
+/* The hot halo right around the set. */
+.tv__light {
+  --light: var(--glow);
+  position: absolute;
+  inset: 0 0 7px;
+  z-index: -1;
+  border-radius: 2cqw;
+  opacity: 0;
+  box-shadow:
+    0 0 4cqw 0.6cqw color-mix(in srgb, var(--light) 92%, transparent),
+    0 0 11cqw 2cqw color-mix(in srgb, var(--light) 48%, transparent);
+  pointer-events: none;
+  transition: opacity 0.8s ease-out;
+}
+
+.room--on .tv__light {
+  opacity: 1;
+  animation: halo-flicker 3.7s linear infinite;
+}
+
+@keyframes halo-flicker {
+  0%, 100% { opacity: 1; }
+  17% { opacity: 0.8; }
+  23% { opacity: 1; }
+  47% { opacity: 0.86; }
+  71% { opacity: 0.74; }
+  79% { opacity: 1; }
+}
+
+/* The whole room answers: light surges for a right answer, and the set takes a thump for a wrong one. */
+.room[data-lamp="right"] .room__spill,
+.room[data-lamp="wrong"] .room__spill { opacity: 1; animation: none; }
+
+.room[data-lamp="right"] .tv__light { animation: halo-surge 0.7s ease-out; }
+
+@keyframes halo-surge {
+  0% { transform: scale(1.06); filter: brightness(1.6); }
+}
+
+.room[data-lamp="wrong"] .cabinet { animation: set-thump 0.26s ease-out; }
+
+@keyframes set-thump {
+  20% { transform: translate(-2px, 2px) rotate(-0.16deg); }
+  55% { transform: translate(2px, 0) rotate(0.12deg); }
+  80% { transform: translate(-1px, 0); }
+}
+
+/* A polished walnut shelf: the picture pours across it. */
+.shelf {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--shelf);
+  background-color: #2a170b;
+  background-image:
+    radial-gradient(15% 110% at calc(100% - var(--side) / 2) 0%, rgb(255 110 50 / 0.5), transparent),
+    radial-gradient(13% 90% at calc(var(--side) / 2) 0%, rgb(255 190 110 / 0.28), transparent),
+    radial-gradient(calc(var(--tv-width) * 0.56) 165% at 50% 0%, color-mix(in srgb, var(--glow) 80%, transparent), color-mix(in srgb, var(--glow) 32%, transparent) 56%, transparent),
+    linear-gradient(transparent 34%, rgb(0 0 0 / 0.66)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='100' preserveAspectRatio='none'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0026 .13' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .02 0 0 0 0 .005 2.4 0 0 0 -.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: auto, auto, auto, auto, 100% 100%;
+  box-shadow: inset 0 1px 0 rgb(255 215 170 / 0.3), 0 -18px 36px rgb(0 0 0 / 0.5);
+  transition: --glow 0.18s;
+}
+
+.tv {
+  position: relative;
+  z-index: 3;
+  width: var(--tv-width);
+  container-type: inline-size;
+}
+
+/* The set sits on the shelf on short rubber feet. */
+.tv__feet {
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 9%;
+  height: 7px;
+}
+
+.tv__feet span {
+  width: 4%;
+  height: 100%;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(#111, #000);
+  box-shadow: 0 5px 9px rgb(0 0 0 / 0.8);
+}
+
+.antenna {
+  position: absolute;
+  left: 33%;
+  bottom: 100%;
+  margin-bottom: -1px;
+  width: 18%;
+  overflow: visible;
+}
+
+.antenna line {
+  stroke: #a9a9a5;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.antenna circle { fill: #c9c9c5; }
+.antenna__base { fill: #14110f; stroke: #3c3733; stroke-width: 1; }
+
+.antenna__rod {
+  transform-origin: 150px 112px;
+}
+
+.tv[data-tuning="true"] .antenna__rod--left { animation: rod-shiver 0.22s ease-out; }
+.tv[data-tuning="true"] .antenna__rod--right { animation: rod-shiver 0.26s ease-out reverse; }
+
+@keyframes rod-shiver {
+  25% { transform: rotate(1.2deg); }
+  60% { transform: rotate(-0.8deg); }
+}
+
+/* With the picture on, the set is lit by itself. Off, the room barely shows it. */
+.cabinet,
+.cabinet::before,
+.panel,
+.apron {
+  transition: filter 1s;
+}
+
+/* With nothing on, no picture light reaches the shelf. */
+.room--off { --glow: #0c0806 !important; }
+
+.room--off .cabinet::before { filter: brightness(0.34); }
+.room--off .panel,
+.room--off .apron { filter: brightness(0.62); }
+.room--off .cabinet { background-color: #3a1f0d; box-shadow: inset 0 0 0 2cqw rgb(0 0 0 / 0.66), 0 34px 54px -18px rgb(0 0 0 / 0.7); }
+.room--on .cabinet::before { filter: brightness(0.82); }
+
+/* ---------- The alarm clock ---------- */
+.alarm {
+  position: absolute;
+  left: calc(var(--side) / 2);
+  bottom: calc(var(--shelf) - 2px);
+  z-index: 2;
+  width: min(calc(var(--side) - 30px), 230px);
+  transform: translateX(-50%);
+  container-type: inline-size;
+}
+
+/* Facing the set, the clock catches its light. */
+.room--on .alarm__body {
+  box-shadow:
+    inset -1.6cqw 0 2.6cqw -0.4cqw color-mix(in srgb, var(--glow) 92%, transparent),
+    inset 0 1px 0 rgb(255 220 180 / 0.36),
+    inset 0 -2px 3px rgb(0 0 0 / 0.6),
+    0 10px 18px rgb(0 0 0 / 0.6);
+}
+
+.alarm__glow {
+  position: absolute;
+  left: -45%;
+  right: -45%;
+  top: -65%;
+  bottom: -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 190 110 / 0.2), transparent);
+  pointer-events: none;
+}
+
+.alarm__body {
+  position: relative;
+  padding: 6cqw 5.5cqw 4.5cqw;
+  border-radius: 9cqw 9cqw 4cqw 4cqw;
+  background-color: #3e2210;
+  background-image:
+    linear-gradient(170deg, rgb(255 210 160 / 0.2), transparent 40%, rgb(0 0 0 / 0.45)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200' preserveAspectRatio='none'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .18' numOctaves='3' seed='14'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .02 0 0 0 0 .005 2.4 0 0 0 -.95'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgb(255 220 180 / 0.36),
+    inset 0 -2px 3px rgb(0 0 0 / 0.6),
+    0 10px 18px rgb(0 0 0 / 0.6);
+}
+
+/* The snooze bar along the top. */
+.alarm__snooze {
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  top: -3.4cqw;
+  height: 4cqw;
+  border-radius: 2cqw 2cqw 0 0;
+  background: linear-gradient(#b9b5a9, #6d695f);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
+}
+
+.alarm__window {
+  display: flex;
+  justify-content: center;
+  gap: 2.6cqw;
+  padding: 2.6cqw 2.4cqw;
+  border-radius: 3cqw;
+  background: linear-gradient(#e9b96a, #c08a3c 30%, #8c5f22);
+  box-shadow: inset 0 3px 7px rgb(0 0 0 / 0.75), 0 1px 0 rgb(255 220 180 / 0.28), 0 0 5cqw rgb(255 180 90 / 0.35);
+}
+
+.alarm__group {
+  display: flex;
+  gap: 0.7cqw;
+}
+
+.alarm__group--small {
+  align-self: flex-end;
+  --flap-h: 14cqw;
+}
+
+.flap {
+  --h: var(--flap-h, 23cqw);
+  position: relative;
+  display: block;
+  width: calc(var(--h) * 0.62);
+  height: var(--h);
+  border-radius: 1.2cqw;
+  font-family: var(--font-sans);
+  font-size: calc(var(--h) * 0.82);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--h);
+  text-align: center;
+  color: #f5ecd4;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
+}
+
+.flap__half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: clip;
+}
+
+.flap__half span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--h);
+}
+
+.flap__half--top {
+  top: 0;
+  border-radius: 1.2cqw 1.2cqw 0 0;
+  background: linear-gradient(#34312c, #1b1916);
+}
+
+.flap__half--bottom {
+  bottom: 0;
+  border-radius: 0 0 1.2cqw 1.2cqw;
+  background: linear-gradient(#1f1d19, #0f0e0c);
+}
+
+.flap__half--bottom span { bottom: 0; }
+
+/* The hinge between the two halves. */
+.flap::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 0.5px);
+  z-index: 4;
+  height: 1px;
+  background: rgb(0 0 0 / 0.85);
+}
+
+.flap__falling {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.flap__half--fall-top {
+  transform-origin: 50% 100%;
+  animation: flap-top 0.22s ease-in both;
+  backface-visibility: hidden;
+}
+
+.flap__half--fall-bottom {
+  transform-origin: 50% 0;
+  animation: flap-bottom 0.18s ease-out 0.2s both;
+  backface-visibility: hidden;
+}
+
+@keyframes flap-top {
+  from { transform: perspective(200px) rotateX(0); }
+  to { transform: perspective(200px) rotateX(-90deg); filter: brightness(0.5); }
+}
+
+@keyframes flap-bottom {
+  from { transform: perspective(200px) rotateX(90deg); filter: brightness(0.5); }
+  to { transform: perspective(200px) rotateX(0); }
+}
+
+.alarm__plate {
+  display: flex;
+  align-items: center;
+  gap: 4cqw;
+  margin-top: 3cqw;
+  padding-inline: 1.5cqw;
+  font-size: max(8px, 5cqw);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: rgb(245 228 195 / 0.42);
+}
+
+.alarm__lit {
+  color: #ffdf9a;
+  text-shadow: 0 0 1.6cqw rgb(255 190 90 / 0.8);
+}
+
+.alarm__set {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5cqw;
+  margin-left: auto;
+  letter-spacing: 0.06em;
+}
+
+.alarm__set i {
+  width: 3.2cqw;
+  height: 3.2cqw;
+  border-radius: 50%;
+  background: #5e130c;
+  box-shadow: inset 0 0 1px #000, 0 0 0 0.5cqw rgb(0 0 0 / 0.5);
+}
+
+.alarm__foot {
+  position: absolute;
+  left: 11%;
+  bottom: -1.4cqw;
+  width: 12%;
+  height: 2cqw;
+  border-radius: 0 0 1cqw 1cqw;
+  background: #070503;
+}
+
+.alarm__foot--right {
+  left: auto;
+  right: 11%;
+}
+
+/* ---------- The lava lamp ---------- */
+.lava {
+  position: absolute;
+  right: calc(var(--side) / 2);
+  bottom: calc(var(--shelf) - 5px);
+  z-index: 2;
+  display: block;
+  width: min(calc(var(--side) - 50px), 32vh, 130px);
+  transform: translateX(50%);
+  color: #ffd9a6;
+  text-decoration: none;
+}
+
+.lava__lamp {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.65));
+}
+
+/* And so does the lamp's metal, on its left. */
+.room--on .lava__lamp {
+  filter: drop-shadow(-3px 0 5px color-mix(in srgb, var(--glow) 88%, transparent)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.65));
+}
+
+.lava__blob {
+  animation: lava-rise 15s ease-in-out infinite alternate;
+}
+
+@keyframes lava-rise {
+  to { transform: translateY(var(--travel)); }
+}
+
+/* The lamp's own light on the wall, breathing slowly. */
+.lava__glow {
+  position: absolute;
+  left: -140%;
+  right: -140%;
+  top: -20%;
+  bottom: -24%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 90 60 / 0.34), rgb(230 40 90 / 0.12) 58%, transparent);
+  pointer-events: none;
+  animation: lava-breathe 7s ease-in-out infinite alternate;
+  transition: transform 0.4s;
+}
+
+@keyframes lava-breathe {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+.lava:hover .lava__glow,
+.lava:focus-visible .lava__glow {
+  transform: scale(1.24);
+}
+
+/* The message, lit on the wall by the lamp. */
+.lava__note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 1.6vh);
+  width: max-content;
+  max-width: calc(var(--side) - 18px);
+  font-family: var(--font-show);
+  font-size: clamp(15px, 1.5vw, 22px);
+  font-style: italic;
+  font-weight: 600;
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 36;
+  line-height: 1.14;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 0 14px rgb(255 110 50 / 0.9), 0 1px 2px #000;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.32s, transform 0.32s var(--settle);
+}
+
+.lava:hover .lava__note,
+.lava:focus-visible .lava__note {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.lava:focus-visible {
+  outline: none;
+}
+
+.lava:focus-visible .lava__lamp {
+  outline: 2px solid #ffd98a;
+  outline-offset: 6px;
+  border-radius: 8px;
+}
+
+/* There's no hovering on a touchscreen, so it simply shows. */
+@media (hover: none) {
+  .lava__note {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* The props only appear when there's room beside the set. */
+@media (max-aspect-ratio: 10/7), (max-height: 520px) {
+  .alarm, .lava { display: none; }
+}
+
+/* Phones and tablets upright: the set fills the screen. */
+@media (max-width: 1000px) and (orientation: portrait) {
+  .room {
+    align-items: stretch;
+    padding: 0;
+  }
+  .wall, .shelf, .tv__feet, .antenna, .room__spill, .room__boards, .tv__light { display: none; }
+  .tv {
+    width: 100%;
+    min-height: 100dvh;
+    display: flex;
+    container-type: normal;
+  }
+}
+
+/* Phones on their side: nothing but the set, as big as the height allows. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .room {
+    --tv-width: min(100vw, calc(100dvh * 1.42));
+    --shelf: 0px;
+    align-items: center;
+    padding: 0;
+  }
+  .shelf, .tv__feet, .antenna { display: none; }
+}
+
+/* Lower quality levels trade the room's finer touches for frame rate. */
+[data-quality="low"] .room__spill,
+[data-quality="minimal"] .room__spill,
+[data-quality="low"] .tv__light,
+[data-quality="minimal"] .tv__light {
+  animation: none;
+}
+
+[data-quality="low"] .lava__lamp,
+[data-quality="minimal"] .lava__lamp {
+  filter: none;
+}
+
+[data-quality="low"] .lava__lamp g[filter],
+[data-quality="minimal"] .lava__lamp g[filter] {
+  filter: none;
+}
+
+[data-quality="minimal"] .lava__blob,
+[data-quality="minimal"] .lava__glow {
+  animation-play-state: paused;
+}

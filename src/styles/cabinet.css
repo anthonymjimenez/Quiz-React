@@ -1,0 +1,791 @@
+/* The cabinet: walnut veneer, brushed plate, real-looking switchgear. */
+.cabinet {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "bezel panel"
+    "apron panel";
+  gap: 1.5cqw 1.8cqw;
+  aspect-ratio: 1.42;
+  padding: 2.2cqw;
+  border-radius: 1.7cqw;
+  background-color: #7a431f;
+  background-image:
+    linear-gradient(180deg, rgb(255 214 160 / 0.13), transparent 14%, transparent 82%, rgb(0 0 0 / 0.34)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1300' height='900' preserveAspectRatio='none'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0016 .042' numOctaves='4' seed='23'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .045 0 0 0 0 .015 2.3 0 0 0 -.88'/%3E%3C/filter%3E%3Cfilter id='l' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0028 .11' numOctaves='3' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 .72 0 0 0 0 .44 0 0 0 0 .24 1.5 0 0 0 -.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23l)' opacity='.3'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgb(255 225 185 / 0.45),
+    inset 0 -2px 0 rgb(0 0 0 / 0.5),
+    inset 1px 0 0 rgb(255 225 185 / 0.13),
+    inset -1px 0 0 rgb(0 0 0 / 0.3),
+    0 34px 54px -18px rgb(0 0 0 / 0.7);
+}
+
+.engraved {
+  font-family: var(--font-sans);
+  font-size: max(10px, 0.95cqw);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e9e6dc;
+}
+
+.engraved--small {
+  font-size: max(9px, 0.78cqw);
+}
+
+/* A single sheet of brushed aluminium across the front of the set. */
+.cabinet::before {
+  content: "";
+  position: absolute;
+  inset: 1cqw;
+  border-radius: 0.9cqw;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.05) 0 1px, rgb(0 0 0 / 0.035) 1px 2px, rgb(255 255 255 / 0.02) 2px 4px),
+    linear-gradient(172deg, #e9e8e3, #b9b8b2 34%, #d6d5cf 58%, #a5a49d);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(0 0 0 / 0.4), 0 0 0 1px rgb(0 0 0 / 0.55);
+}
+
+.cabinet > * {
+  position: relative;
+}
+
+/* The chrome trim and rubber gasket around the tube */
+.bezel {
+  grid-area: bezel;
+  position: relative;
+  min-height: 0;
+  padding: 0.55cqw;
+  border-radius: 2cqw;
+  background: linear-gradient(150deg, #cfcfca, #83837f 32%, #c4c4bf 55%, #686864 85%, #a9a9a4);
+  transition: filter 1s;
+  box-shadow:
+    inset 0 0 0 0.12cqw rgb(0 0 0 / 0.32),
+    0 1px 0 rgb(255 255 255 / 0.85),
+    0 -1px 1px rgb(0 0 0 / 0.28);
+  transition: --glow 0.5s;
+}
+
+.room--off .bezel {
+  background: linear-gradient(150deg, #4a4a47, #2a2a28 32%, #474744 55%, #222220 85%, #3a3a37);
+}
+
+/* The picture's colour, caught in the chrome and the aluminium beside it. */
+.room--on .bezel::after {
+  content: "";
+  position: absolute;
+  inset: -0.7cqw;
+  border-radius: 2.4cqw;
+  box-shadow:
+    0 0 1.1cqw 0.2cqw color-mix(in srgb, var(--glow) 96%, transparent),
+    0 0 3.4cqw 0.8cqw color-mix(in srgb, var(--glow) 50%, transparent);
+  pointer-events: none;
+}
+
+/* ---------- The control plate ---------- */
+.panel {
+  grid-area: panel;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1cqw;
+  min-height: 0;
+  padding: 1.5cqw 1.3cqw;
+  overflow: hidden;
+  border-radius: 0.9cqw;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.02) 0 1px, transparent 1px 3px),
+    linear-gradient(160deg, #34363a, #202226 55%, #17181b);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 -1px 0 rgb(0 0 0 / 0.6),
+    0 1px 0 rgb(255 255 255 / 0.7);
+}
+
+.screw {
+  position: absolute;
+  width: max(8px, 0.8cqw);
+  height: max(8px, 0.8cqw);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--turn), transparent 42%, rgb(30 26 20 / 0.85) 42% 58%, transparent 58%),
+    radial-gradient(circle at 35% 30%, #f2eee2, #8d8674);
+  box-shadow: 0 1px 1px rgb(255 255 255 / 0.5), inset 0 0 1px rgb(0 0 0 / 0.6);
+}
+
+.screw:nth-of-type(1) { top: 0.6cqw; left: 0.6cqw; }
+.screw:nth-of-type(2) { top: 0.6cqw; right: 0.6cqw; }
+.screw:nth-of-type(3) { bottom: 0.6cqw; left: 0.6cqw; }
+.screw:nth-of-type(4) { bottom: 0.6cqw; right: 0.6cqw; }
+
+.badge {
+  text-align: center;
+  line-height: 1;
+}
+
+.badge__color {
+  display: flex;
+  justify-content: center;
+  gap: 0.1em;
+  font-family: var(--font-show);
+  font-size: max(17px, 2.05cqw);
+  font-weight: 900;
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
+}
+
+.badge__color i { font-style: normal; }
+.badge__color i:nth-child(1) { color: #ff4a2e; }
+.badge__color i:nth-child(2) { color: #f7a416; }
+.badge__color i:nth-child(3) { color: #f7e04a; }
+.badge__color i:nth-child(4) { color: #39c9a0; }
+.badge__color i:nth-child(5) { color: #4b9bff; }
+
+.badge small {
+  display: block;
+  margin-top: 0.28cqw;
+  font-family: var(--font-sans);
+  font-size: max(7px, 0.62cqw);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(233 230 220 / 0.7);
+}
+
+/* ---------- Channel dial ---------- */
+.dial {
+  --dial: 15.5cqw;
+  flex: none;
+  text-align: center;
+}
+
+.dial__legend {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.2cqw;
+}
+
+.dial__face {
+  position: relative;
+  width: var(--dial);
+  height: var(--dial);
+}
+
+.dial__stop {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: calc(var(--dial) * 0.16);
+  height: calc(var(--dial) * 0.16);
+  margin: calc(var(--dial) * -0.08);
+  transform: rotate(var(--a)) translateY(calc(var(--dial) * -0.42)) rotate(calc(var(--a) * -1));
+  font-size: calc(var(--dial) * 0.082);
+  font-weight: 600;
+  color: rgb(233 230 220 / 0.74);
+  cursor: pointer;
+}
+
+.dial__stop input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dial__stop > span[aria-hidden] {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  transition: color 0.15s, background 0.15s;
+}
+
+.dial__stop:hover > span[aria-hidden] { color: #fff; }
+
+.dial__stop input:checked + span {
+  color: #1b1206;
+  background: var(--tangerine);
+  box-shadow: 0 0 0.9cqw rgb(242 120 40 / 0.55);
+}
+
+.dial__stop input:focus-visible + span {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.dial:disabled .dial__stop { cursor: default; }
+.dial:disabled .dial__stop input { cursor: default; }
+
+.knob {
+  position: absolute;
+  inset: 21%;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0.15cqw 0.3cqw 0.35cqw rgb(0 0 0 / 0.55));
+}
+
+.knob:active { cursor: grabbing; }
+.dial:disabled .knob { cursor: default; }
+
+.knob__skirt {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#5b5c5e 0 5deg, #9a9b9c 5deg 10deg);
+  box-shadow: inset 0 0 0 1px #000;
+  transition: transform 0.26s var(--detent);
+}
+
+.knob__pointer {
+  position: absolute;
+  left: 50%;
+  top: 2%;
+  width: 6%;
+  height: 15%;
+  margin-left: -3%;
+  border-radius: 2px;
+  background: var(--tangerine);
+}
+
+.knob__cap {
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.12), transparent 58%),
+    conic-gradient(from 20deg, #e7e6e0, #8a8982 14%, #ecebe5 30%, #7d7c75 47%, #e2e1da 63%, #85847d 80%, #e7e6e0);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -1px 2px rgb(0 0 0 / 0.55), 0 0 0 1px #0e0d0b;
+  pointer-events: none;
+}
+
+/* ---------- Small knobs ---------- */
+.panel__small-knobs {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 0.9cqw;
+}
+
+.mini-knob__range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.mini-knob:has(.mini-knob__range:focus-visible) .mini-knob__body {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.mini-knob {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28cqw;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.mini-knob__body {
+  position: relative;
+  display: block;
+  width: max(26px, 2.7cqw);
+  height: max(26px, 2.7cqw);
+  border-radius: 50%;
+  background:
+    conic-gradient(from 30deg, #f2f2ee, #8c8c88 20%, #e9e9e4 42%, #7e7e79 62%, #e6e6e1 80%, #f2f2ee);
+  box-shadow: 0 0.15cqw 0.3cqw rgb(0 0 0 / 0.7), 0 0 0 0.14cqw #0c0c0d;
+  transition: transform 0.22s var(--detent);
+}
+
+.mini-knob__body::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  width: 9%;
+  height: 34%;
+  margin-left: -4.5%;
+  border-radius: 2px;
+  background: #17181b;
+}
+
+/* ---------- Instruments ---------- */
+.panel__instruments {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8cqw;
+  width: 100%;
+}
+
+.meter {
+  position: relative;
+  width: 100%;
+  padding: 0.45cqw 0.45cqw 0;
+  overflow: hidden;
+  border: 0.22cqw solid #26221c;
+  border-radius: 0.55cqw 0.55cqw 0.3cqw 0.3cqw;
+  background: linear-gradient(#d8cfb3, #f3ebd2 46%, #e7dec3);
+  box-shadow: inset 0 0.3cqw 0.7cqw rgb(0 0 0 / 0.35), 0 1px 0 rgb(255 255 255 / 0.55);
+  transition: background 0.4s;
+}
+
+/* Backlit while a clock is running. */
+.meter--live {
+  background: radial-gradient(110% 140% at 50% 100%, #fff3c9, #f0dfa8 60%, #d8c48f);
+}
+
+.meter svg {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+
+.meter__arc { fill: none; stroke: #29251e; stroke-width: 1.4; }
+.meter__red { fill: none; stroke: #9c1f17; stroke-width: 4; }
+.meter__tick { stroke: #29251e; stroke-width: 1.1; }
+.meter__tick--red { stroke: #9c1f17; }
+
+.meter__num {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  fill: #29251e;
+  text-anchor: middle;
+}
+
+.meter__num--red { fill: #9c1f17; }
+
+.meter__unit {
+  font-family: var(--font-sans);
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  fill: #5d5545;
+  text-anchor: middle;
+}
+
+.meter__needle {
+  transform-origin: 100px 138px;
+  transform-box: view-box;
+  transition: transform 1s linear;
+}
+
+/* A new round: it snaps back up and bounces. */
+.meter__needle--snap {
+  transition: transform 0.32s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.meter__needle line {
+  stroke: #16130f;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.meter__glass {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgb(255 255 255 / 0.42), transparent 32%);
+  pointer-events: none;
+}
+
+.panel__score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.counter {
+  display: flex;
+  gap: 1px;
+  padding: 0.2cqw;
+  border-radius: 0.3cqw;
+  background: #0e0c0a;
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 rgb(255 255 255 / 0.5);
+}
+
+.drum {
+  --h: max(20px, 2.35cqw);
+  position: relative;
+  width: calc(var(--h) * 0.68);
+  height: var(--h);
+  overflow: hidden;
+  background: #171614;
+}
+
+.drum__strip {
+  position: absolute;
+  inset: 0 0 auto;
+  display: block;
+  transform: translateY(calc(var(--position) * var(--h) * -1));
+}
+
+.drum__strip--rolling {
+  transition: transform 0.9s var(--settle);
+}
+
+.drum__strip span {
+  display: grid;
+  place-items: center;
+  height: var(--h);
+  font-family: var(--font-sans);
+  font-size: calc(var(--h) * 0.72);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #f2ead6;
+}
+
+.drum::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 0.78), transparent 32%, rgb(255 255 255 / 0.06) 50%, transparent 68%, rgb(0 0 0 / 0.78));
+  pointer-events: none;
+}
+
+/* ---------- Jewel lamps ---------- */
+.panel__lamps {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8cqw;
+  width: 100%;
+  padding-inline: 0.3cqw;
+}
+
+.jewel-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22cqw;
+}
+
+.jewel {
+  --on: #fff;
+  --off: #444;
+  display: block;
+  width: max(13px, 1.3cqw);
+  height: max(13px, 1.3cqw);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.85) 0 9%, transparent 20%),
+    repeating-conic-gradient(rgb(0 0 0 / 0.17) 0 30deg, transparent 30deg 60deg),
+    radial-gradient(circle at 50% 60%, var(--off), color-mix(in srgb, var(--off) 40%, #000));
+  box-shadow: 0 0 0 max(1.5px, 0.16cqw) #8f8f8b, 0 0 0 max(2.5px, 0.26cqw) #0c0c0d;
+  transition: filter 0.12s, box-shadow 0.12s;
+}
+
+.jewel--green { --on: #4ee87d; --off: #174a2b; }
+.jewel--red { --on: #ff4a36; --off: #571410; }
+.jewel--amber { --on: #ffb533; --off: #5a3a0a; }
+
+.jewel--lit {
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.95) 0 11%, transparent 24%),
+    repeating-conic-gradient(rgb(0 0 0 / 0.1) 0 30deg, transparent 30deg 60deg),
+    radial-gradient(circle, #fff 0, var(--on) 48%);
+  box-shadow:
+    0 0 0 max(1.5px, 0.16cqw) #8f8f8b,
+    0 0 0 max(2.5px, 0.26cqw) #0c0c0d,
+    0 0 1.4cqw 0.3cqw var(--on);
+}
+
+/* ---------- Speaker ---------- */
+.grille {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  border-radius: 0.3cqw;
+  background:
+    repeating-linear-gradient(0deg, #08090a 0 0.2cqw, #55575a 0.2cqw 0.25cqw, #c8c9ca 0.25cqw 0.3cqw, #77797c 0.3cqw 0.36cqw, #08090a 0.36cqw 0.44cqw);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.8), 0 1px 0 rgb(255 255 255 / 0.16);
+}
+
+/* ---------- The apron below the screen ---------- */
+.apron {
+  grid-area: apron;
+  position: relative;
+  z-index: 3;
+  min-height: 5.6cqw;
+  padding: 0.7cqw 0.9cqw;
+  border-radius: 0.8cqw;
+  background: linear-gradient(#15161a, #26282c);
+  box-shadow: inset 0 2px 5px #000, 0 1px 0 rgb(255 255 255 / 0.75);
+}
+
+.apron__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2cqw;
+  height: 100%;
+}
+
+.keys {
+  display: flex;
+  gap: 0.35cqw;
+}
+
+.key {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.key__cap {
+  display: grid;
+  place-items: center;
+  min-width: 6.2cqw;
+  height: 3.7cqw;
+  padding-inline: 0.8cqw;
+  border-radius: 0.3cqw 0.3cqw 0.5cqw 0.5cqw;
+  font-size: max(11px, 1.05cqw);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #2b2519;
+  background: linear-gradient(#f6efdd, var(--ivory) 55%, #cfc5aa);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0.42cqw 0 #8c8168,
+    0 0.6cqw 0.6cqw rgb(0 0 0 / 0.6);
+  transition: transform 0.09s, box-shadow 0.09s, background 0.15s;
+}
+
+@media (hover: hover) {
+  .key:hover .key__cap {
+    background: linear-gradient(#fffaf0, #f2ebd8 55%, #d8ceb4);
+  }
+}
+
+.key--down .key__cap,
+.key--press:active .key__cap {
+  transform: translateY(0.34cqw);
+  color: #1e0e02;
+  background: linear-gradient(#ffa257, var(--tangerine) 60%, #cd5210);
+  box-shadow: inset 0 1px 0 #ffd3ae, 0 0.08cqw 0 #7a3006, 0 0 1.2cqw rgb(242 120 40 / 0.55);
+}
+
+.key--press:disabled { cursor: default; }
+
+.keys--answers .key__cap {
+  min-width: 4.2cqw;
+  font-family: var(--font-serif);
+  font-size: max(13px, 1.35cqw);
+  letter-spacing: 0;
+}
+
+.apron__status {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08cqw;
+  padding-left: 0.5cqw;
+  font-size: max(12px, 1.25cqw);
+  color: rgb(239 232 210 / 0.92);
+}
+
+.apron__status .engraved {
+  color: #d4c7a6;
+}
+
+.apron__status > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.apron__row--end {
+  justify-content: flex-end;
+}
+
+/* The start button: the only saturated thing on the front of the set. */
+.start {
+  flex: none;
+  min-width: 9.5cqw;
+  height: 3.9cqw;
+  padding-inline: 1.6cqw;
+  border: 0;
+  border-radius: 0.45cqw;
+  font-size: max(12px, 1.2cqw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff7e8;
+  background: linear-gradient(#f2543a, #d8301c 55%, #ab1f10);
+  box-shadow:
+    inset 0 1px 0 rgb(255 215 190 / 0.7),
+    0 0.42cqw 0 #5e1208,
+    0 0.6cqw 0.6cqw rgb(0 0 0 / 0.6);
+  transition: transform 0.09s, box-shadow 0.09s, filter 0.15s;
+}
+
+.start:hover { filter: brightness(1.12); }
+
+.start:active {
+  transform: translateY(0.34cqw);
+  box-shadow: inset 0 1px 0 rgb(255 200 180 / 0.4), 0 0.08cqw 0 #5e1208;
+}
+
+.start--link {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+/* The two things that invite you in, while the set is off. */
+.start--waiting { animation: start-wait 1.4s ease-in-out infinite; }
+
+@keyframes start-wait {
+  50% { filter: brightness(1.22); }
+}
+
+.mini-knob--waiting .mini-knob__body { animation: knob-wait 1.4s ease-in-out infinite; }
+
+@keyframes knob-wait {
+  50% { box-shadow: 0 0 0 0.14cqw #0c0c0d, 0 0 1.2cqw 0.35cqw rgb(255 190 90 / 0.85); }
+}
+
+.start:disabled {
+  opacity: 0.55;
+  cursor: default;
+  filter: none;
+}
+
+.quiet-button {
+  min-height: 2.9cqw;
+  padding: 0.35cqw 1cqw;
+  border: 1px solid rgb(239 232 210 / 0.28);
+  border-radius: 0.35cqw;
+  font-size: max(11px, 0.92cqw);
+  letter-spacing: 0.06em;
+  color: rgb(239 232 210 / 0.82);
+  background: transparent;
+  transition: background 0.15s, color 0.15s;
+}
+
+.quiet-button[aria-pressed="false"] {
+  color: rgb(239 232 210 / 0.6);
+  border-style: dashed;
+}
+
+.quiet-button:hover {
+  color: #fff;
+  background: rgb(255 240 210 / 0.09);
+}
+
+/* ---------- Small screens: the set becomes a tall portable ---------- */
+@media (max-width: 1000px) and (orientation: portrait) {
+  .cabinet {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "bezel"
+      "panel"
+      "apron";
+    gap: 10px;
+    width: 100%;
+    aspect-ratio: auto;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    border-radius: 0;
+  }
+  .engraved { font-size: 10px; }
+  .engraved--small { font-size: 9px; }
+  .cabinet::before { inset: 4px; border-radius: 6px; }
+  .bezel { padding: 4px; border-radius: 24px; }
+  .panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "dial instruments instruments"
+      "dial lamps knobs";
+    align-items: center;
+    gap: 8px 12px;
+    padding: 9px 14px 9px 10px;
+    border-radius: 10px;
+  }
+  .screw, .badge, .grille { display: none; }
+  .dial { --dial: clamp(108px, 21vw, 190px); grid-area: dial; }
+  .dial__legend { display: none; }
+  .panel__small-knobs { grid-area: knobs; grid-template-columns: repeat(2, auto); gap: 10px; }
+  .mini-knob { gap: 2px; }
+  .mini-knob:has(.mini-knob__range) { display: none; }
+  .panel__instruments { grid-area: instruments; flex-direction: row; justify-content: space-between; gap: 10px; align-items: center; }
+  /* In proportion on a tablet, rather than stretching to fill the whole panel. */
+  .panel__instruments .meter { flex: 1 1 0; min-width: 0; max-width: 330px; }
+  .panel__score { flex: none; width: auto; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .panel__lamps { grid-area: lamps; align-items: center; padding-inline: 0; }
+  .panel__lamps .engraved--small { font-size: 8px; letter-spacing: 0.1em; }
+  .mini-knob__body { width: 26px; height: 26px; }
+  .meter { padding: 3px 3px 0; border-width: 2px; border-radius: 5px 5px 3px 3px; }
+  .drum { --h: clamp(24px, 4.4vw, 40px); }
+  .counter { padding: 2px; border-radius: 3px; }
+  .apron { padding: 8px; border-radius: 8px; min-height: 0; }
+  .apron__row { gap: 8px; }
+  .apron form { flex-wrap: wrap; }
+  .apron__status { flex: 1 1 100%; padding-left: 2px; font-size: 13px; gap: 0; }
+  .keys { gap: 4px; flex: 1 1 100%; }
+  .key { flex: 1 1 0; }
+  .key__cap { width: 100%; min-width: 0; height: 40px; font-size: 12px; box-shadow: inset 0 1px 0 #fff, 0 3px 0 #8c8168; }
+  .keys--answers { display: none; }
+  .apron__row:has(.keys--answers) { justify-content: center; }
+  .start { min-width: 96px; height: 44px; padding-inline: 16px; font-size: 13px; border-radius: 6px; box-shadow: inset 0 1px 0 rgb(255 200 180 / 0.55), 0 3px 0 #3a0c0a; }
+  .quiet-button { min-height: 40px; padding-inline: 14px; font-size: 12px; border-radius: 6px; }
+}
+
+/* A small set: the picture controls and fine print give way, so nothing clips. */
+@container (max-width: 820px) {
+  .badge small { display: none; }
+  .dial { --dial: 14cqw; }
+  .dial__legend { margin-bottom: 0; }
+  .panel { gap: 0.7cqw; }
+  .panel__small-knobs { gap: 0.7cqw; }
+  .mini-knob__body { width: 24px; height: 24px; }
+  .mini-knob .engraved--small { font-size: 7.5px; letter-spacing: 0.04em; }
+  .panel__lamps .engraved--small { font-size: 8px; letter-spacing: 0.08em; }
+  .panel__score .engraved--small { letter-spacing: 0.08em; }
+  .drum { --h: 19px; }
+  .apron__status { font-size: 11.5px; }
+  .quiet-button { padding-inline: 8px; font-size: 10.5px; }
+}
+
+/* Fingers are bigger than pointers: on a touchscreen, nothing gets too small to hit. */
+@media (pointer: coarse) {
+  .start { min-height: 42px; }
+  .quiet-button { min-height: 38px; }
+  .mini-knob__body { width: max(30px, 2.7cqw); height: max(30px, 2.7cqw); }
+}
+
+/* Phones on their side: Power and Sound stay, and the picture controls give way. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .mini-knob:has(.mini-knob__range) { display: none; }
+  .panel__small-knobs { grid-template-columns: repeat(2, auto); gap: 8px; }
+}
+
+/* The very smallest phones on their side: only what you need. */
+@media (max-height: 360px) and (orientation: landscape) {
+  .badge, .dial__legend, .panel__lamps, .panel__score .engraved { display: none; }
+  .panel { gap: 4px; padding-block: 6px; }
+  .dial { --dial: 92px; }
+  .panel__score { justify-content: center; }
+}
