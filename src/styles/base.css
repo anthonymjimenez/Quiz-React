@@ -1,0 +1,134 @@
+:root {
+  color-scheme: dark;
+
+  --wall: #28312c;
+  --walnut: #4b2b18;
+  --walnut-dark: #2b170c;
+  --plate: #c9c1ad;
+  --plate-dark: #a59d89;
+  --etch: #2a2620;
+  --ivory: #ece4cf;
+  --oxblood: #7c1f1a;
+  --brass: #b8955a;
+  --phosphor: #eff0e8;
+  --phosphor-dim: #b9bab2;
+  --tube: #121311;
+
+  --tangerine: #f2782a;
+  --font-show: "Fraunces Variable", "Cooper Black", Georgia, serif;
+  --font-serif: "Fraunces Variable", Georgia, serif;
+  --font-sans: "Jost Variable", "Futura", "Century Gothic", sans-serif;
+
+  --detent: cubic-bezier(0.3, 1.7, 0.5, 1);
+  --settle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--wall);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ol,
+dl,
+dd,
+fieldset,
+legend {
+  margin: 0;
+  padding: 0;
+}
+
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+ol {
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* No double-tap zoom delay or grey tap flash on touchscreens. */
+button,
+a,
+label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stand-by {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 100dvh;
+  padding: 24px;
+  text-align: center;
+  color: #fff6dd;
+  background: #0c0806;
+}
+
+.stand-by__title {
+  font-family: var(--font-show);
+  font-size: 36px;
+  font-weight: 800;
+}
+
+.stand-by button {
+  padding: 10px 20px;
+  border: 1px solid #fff6dd;
+  border-radius: 6px;
+  background: none;
+}
+
+:focus-visible {
+  outline: 2px solid #ffd98a;
+  outline-offset: 2px;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@property --glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f26a1b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.001ms !important;
+  }
+}
