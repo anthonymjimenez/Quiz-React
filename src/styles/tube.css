@@ -12,6 +12,31 @@
   isolation: isolate;
 }
 
+/* The beam, the lines and the glass: the whole picture passes through the filter in Crt.tsx. */
+.crt {
+  position: absolute;
+  inset: 0;
+}
+
+.crt-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* The slow drift of an old set (tint, saturation, brightness) rides on top; see useSignalDecay. */
+[data-quality="high"] .tube--on[data-crt="on"] .crt {
+  filter: url(#crt-picture) hue-rotate(var(--drift-hue, 0deg)) saturate(var(--drift-sat, 1)) brightness(var(--drift-lum, 1));
+}
+
+/* Everywhere else, the same look for almost nothing: a period colour grade (gentle
+   colour, warm, blacks lifted to the grey of the glass) on top of static glass,
+   grain and vignette. Colour filters cost next to nothing; blurs do not. The
+   softness and fringing are drawn into the on-air graphics themselves. */
+.tube--on .crt {
+  filter: sepia(0.1) saturate(calc(0.8 * var(--drift-sat, 1))) contrast(0.96) brightness(calc(1.03 * var(--drift-lum, 1))) hue-rotate(var(--drift-hue, 0deg));
+}
+
 /* The Color and Tint knobs act on this wrapper. */
 .signal {
   position: absolute;
@@ -20,16 +45,14 @@
   visibility: hidden;
 }
 
-/* After a channel change, the vertical hold takes a moment to catch. */
+/* After a channel change, the picture settles: a small slip of the vertical hold, easing home. */
 .tv[data-tuning="false"] .signal > .picture > * {
-  animation: vertical-hold 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: vertical-hold 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes vertical-hold {
-  0% { transform: translateY(-13%) skewX(1.2deg); }
-  45% { transform: translateY(3%) skewX(-0.5deg); }
-  72% { transform: translateY(-1%); }
-  100% { transform: none; }
+  0% { transform: translateY(-2.5%); filter: brightness(1.15); }
+  100% { transform: none; filter: none; }
 }
 
 .picture {
@@ -115,31 +138,17 @@
 /* A weak signal: snow showing through whatever's left of the picture. */
 .static--faint { opacity: 0.1; mix-blend-mode: screen; }
 
-.tube__scan,
 .tube__grain,
-.tube__band,
 .tube__flicker,
 .tube__hum {
   display: none;
 }
 
-.tube--on .tube__scan,
-.tube--on .tube__grain,
-.tube--on .tube__band,
-.tube--on .tube__flicker,
-.tube--on .tube__hum {
+/* Grain is still: a moving layer over the picture would redraw it every frame. The old
+   flicker and hum loops are gone for the same reason; the signal's life is in its
+   occasional decay instead (useSignalDecay). */
+.tube--on .tube__grain {
   display: block;
-}
-
-/* A soft beam profile, sized to this screen's device pixels in Television.tsx. */
-.tube__scan {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  background-image: var(--raster);
-  background-size: var(--raster-size);
-  mix-blend-mode: soft-light;
-  pointer-events: none;
 }
 
 .tube__grain {
@@ -147,10 +156,9 @@
   inset: -200px;
   z-index: 3;
   background-image: var(--grain);
-  /* There's always a little snow in a broadcast signal. */
-  opacity: 0.04;
+  /* There's always a little snow in a broadcast signal, and more as it fades. */
+  opacity: calc(0.035 + var(--decay-snow, 0));
   pointer-events: none;
-  animation: grain-shift 0.28s steps(1) infinite;
 }
 
 /* The brightness is never quite steady. */
@@ -162,100 +170,36 @@
   /* The resting value matters: with animation off, this layer must not black out the picture. */
   opacity: 0.025;
   pointer-events: none;
-  animation: tube-flicker 0.9s steps(1) infinite;
+  animation: tube-flicker 3.7s ease-in-out infinite;
 }
 
+/* Not a strobe: the slow, uneven breathing of a high-voltage supply. */
 @keyframes tube-flicker {
-  0% { opacity: 0.02; }
-  11% { opacity: 0.05; }
-  23% { opacity: 0.012; }
-  37% { opacity: 0.04; }
-  52% { opacity: 0.018; }
-  64% { opacity: 0.06; }
-  78% { opacity: 0.025; }
-  89% { opacity: 0.04; }
-}
-
-/* A band of snow: after every channel change, and whenever the signal stumbles. */
-.tube__band {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: var(--band-y, 40%);
-  z-index: 3;
-  height: var(--band-h, 7%);
-  background-image: var(--grain);
-  background-size: 90px 90px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.tv[data-tuning="false"] .tube__band {
-  animation: band-settle 0.34s steps(5);
-}
-
-@keyframes band-settle {
-  0% { opacity: 0.85; top: 8%; height: 22%; }
-  50% { opacity: 0.55; top: 54%; height: 12%; }
-  100% { opacity: 0; top: 88%; height: 4%; }
-}
-
-.tube[data-glitch="band"] .tube__band {
-  animation: band-stumble 0.3s steps(4);
-}
-
-@keyframes band-stumble {
-  0%, 100% { opacity: 0; }
-  25% { opacity: 0.8; background-position: 20px 10px; }
-  50% { opacity: 0.5; background-position: -30px 40px; }
-  75% { opacity: 0.75; background-position: 44px -24px; }
-}
-
-/* A sync tear: the picture loses its grip, and grabs it again. */
-.tube[data-glitch="tear"] .picture {
-  animation: sync-tear 0.24s steps(1);
-}
-
-.tube[data-glitch="tear"] .tube__band {
-  animation: band-stumble 0.24s steps(3);
-}
-
-@keyframes sync-tear {
-  0% { transform: translateX(1.6%) skewX(-1.6deg); }
-  30% { transform: translateX(-1%) skewX(1deg); }
-  60% { transform: translateX(0.6%); }
-  85% { transform: none; }
-}
-
-/* Ghosting: a faint second copy of the picture, from a reflected signal. */
-.tube[data-glitch="ghost"] .picture :is(h1, h2, .answer__text, .ident__category, .ad__brand) {
-  text-shadow: 0.9cqw 0 0 rgb(255 255 255 / 0.24);
-}
-
-/* The vertical hold slips, and the picture rolls right round. */
-.tube[data-glitch="roll"] .picture {
-  animation: hold-slip 0.62s cubic-bezier(0.3, 0.7, 0.4, 1);
-}
-
-@keyframes hold-slip {
-  0% { transform: translateY(0); }
-  45% { transform: translateY(-18%); }
-  75% { transform: translateY(5%); }
-  100% { transform: none; }
+  0%, 100% { opacity: 0.02; }
+  30% { opacity: 0.035; }
+  46% { opacity: 0.015; }
+  71% { opacity: 0.03; }
 }
 
 /* A bright picture makes the whole raster breathe: the tube's voltage sags. */
 .room[data-lamp="right"] .picture {
-  animation: raster-breathe 0.36s ease-out;
+  animation: raster-breathe 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes raster-breathe {
-  0% { transform: scale(1.018); }
+  0% { transform: scale(1.008); }
 }
 
-/* A wrong answer shakes the signal, too. */
-.room[data-lamp="wrong"] .tube__band {
-  animation: band-stumble 0.3s steps(4);
+/* Now and then the vertical hold lets go: the picture slides, hesitates and is caught. */
+.tube[data-decay="roll"] .picture {
+  animation: hold-slip 1.5s cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+@keyframes hold-slip {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-9%); }
+  65% { transform: translateY(-7%); }
+  100% { transform: none; }
 }
 
 @keyframes grain-shift {
@@ -276,7 +220,8 @@
   height: 26%;
   background: linear-gradient(transparent, rgb(255 255 255 / 0.05), transparent);
   pointer-events: none;
-  animation: hum-drift 6s linear infinite;
+  opacity: 0.7;
+  animation: hum-drift 13s linear infinite;
 }
 
 @keyframes hum-drift {
@@ -335,9 +280,6 @@
   animation: none;
 }
 
-/* Blending against a moving picture isn't free, and it's the first luxury to go. */
-[data-quality="low"] .tube__scan,
-[data-quality="minimal"] .tube__scan,
 [data-quality="low"] .tube__flicker,
 [data-quality="minimal"] .tube__flicker,
 [data-quality="minimal"] .tube__hum {
@@ -351,8 +293,7 @@
 /* With reduced motion, a steady picture: no flicker, shimmer or drifting bars at all. */
 @media (prefers-reduced-motion: reduce) {
   .tube__flicker,
-  .tube__hum,
-  .tube__band {
+  .tube__hum {
     display: none !important;
   }
 }

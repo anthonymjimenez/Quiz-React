@@ -1,0 +1,180 @@
+/* ---------- The set's materials ----------
+   Real surfaces from materials.ts: lacquered walnut veneer, champagne brushed
+   aluminium, dark anodised plate, spun knob caps and woven speaker cloth.
+   Each is lit from above and to the left, like the rest of the room. */
+
+/* Lacquered walnut: the veneer, a sheen across the lacquer, and rounded, bevelled edges. */
+.cabinet {
+  padding: 3.6cqw;
+  border-radius: 2.2cqw;
+  background-color: #4a2a16;
+  background-image:
+    linear-gradient(180deg, rgb(255 228 190 / 0.2), transparent 9%, transparent 84%, rgb(0 0 0 / 0.4)),
+    linear-gradient(104deg, transparent 28%, rgb(255 240 220 / 0.08) 40%, transparent 50%, transparent 70%, rgb(255 240 220 / 0.05) 78%, transparent 86%),
+    var(--tex-walnut, linear-gradient(#6a3d1f, #4a2a16));
+  background-size: 100% 100%, 100% 100%, cover;
+  box-shadow:
+    inset 0 0.22cqw 0.12cqw rgb(255 222 184 / 0.42),
+    inset 0 0.5cqw 1cqw rgb(255 222 184 / 0.1),
+    inset 0 -0.3cqw 0.3cqw rgb(0 0 0 / 0.6),
+    inset 0.18cqw 0 0.2cqw rgb(255 222 184 / 0.14),
+    inset -0.22cqw 0 0.3cqw rgb(0 0 0 / 0.4),
+    0 0.18cqw 0 #1b0d05,
+    0 3cqw 5cqw -1.5cqw rgb(0 0 0 / 0.8);
+}
+
+/* The faceplate: one sheet of champagne brushed aluminium, set into the wood. */
+.cabinet::before {
+  inset: 2.3cqw;
+  border-radius: 1cqw;
+  background-color: #e4d8bc;
+  background-image:
+    linear-gradient(174deg, rgb(255 252 240 / 0.55), rgb(255 255 255 / 0) 34%, rgb(255 255 255 / 0) 62%, rgb(40 28 10 / 0.22)),
+    var(--tex-brushed, linear-gradient(#ccc, #bbb));
+  background-size: 100% 100%, 900px 160px;
+  background-blend-mode: normal, multiply;
+  box-shadow:
+    inset 0 0.1cqw 0 rgb(255 255 255 / 0.9),
+    inset 0 -0.1cqw 0 rgb(60 40 10 / 0.45),
+    0 0 0 0.12cqw rgb(30 16 6 / 0.7),
+    0 0.1cqw 0.3cqw 0.1cqw rgb(0 0 0 / 0.45);
+}
+
+/* The mask around the tube: moulded dark plastic that falls away into a deep recess,
+   with a thin chrome lip where it meets the faceplate. */
+.bezel,
+.room--off .bezel {
+  padding: 0.95cqw;
+  border-radius: 2.1cqw;
+  background:
+    radial-gradient(120% 90% at 30% 0%, rgb(255 255 255 / 0.12), transparent 55%),
+    linear-gradient(160deg, #3b3935, #1a1917 38%, #24221f 68%, #0c0b0a);
+  box-shadow:
+    0 0 0 0.16cqw #f3efe4,
+    0 0 0 0.3cqw #8e8a80,
+    0 0 0 0.38cqw #3b362c,
+    0 0.3cqw 0.6cqw 0.3cqw rgb(0 0 0 / 0.35),
+    inset 0 0.5cqw 0.9cqw rgb(0 0 0 / 0.85),
+    inset 0 -0.15cqw 0.2cqw rgb(255 255 255 / 0.1);
+}
+
+/* The control plate: dark anodised aluminium, brushed. */
+.panel {
+  background-color: #36373b;
+  background-image:
+    linear-gradient(168deg, rgb(255 255 255 / 0.16), transparent 30%, transparent 70%, rgb(0 0 0 / 0.3)),
+    var(--tex-brushed, none);
+  background-size: 100% 100%, 700px 140px;
+  background-blend-mode: normal, multiply;
+  box-shadow:
+    inset 0 0.1cqw 0 rgb(255 255 255 / 0.28),
+    inset 0 -0.1cqw 0 rgb(0 0 0 / 0.6),
+    0 0 0 0.12cqw rgb(20 14 6 / 0.6),
+    0 0.1cqw 0.25cqw rgb(0 0 0 / 0.4);
+}
+
+.apron {
+  background-color: #222326;
+  background-image:
+    linear-gradient(rgb(0 0 0 / 0.35), transparent 40%),
+    var(--tex-brushed, none);
+  background-size: 100% 100%, 700px 140px;
+  background-blend-mode: normal, multiply;
+  box-shadow: inset 0 0.25cqw 0.6cqw rgb(0 0 0 / 0.85), 0 0.1cqw 0 rgb(255 255 255 / 0.55);
+}
+
+/* ---------- Knobs: knurled skirts and spun caps ---------- */
+.knob {
+  filter: drop-shadow(0.2cqw 0.45cqw 0.45cqw rgb(0 0 0 / 0.55));
+}
+
+.knob__skirt {
+  background:
+    radial-gradient(circle, transparent 58%, rgb(0 0 0 / 0.45) 72%, transparent 74%),
+    radial-gradient(circle at 35% 25%, rgb(255 255 255 / 0.35), transparent 60%),
+    repeating-conic-gradient(#2c2d2f 0 2.5deg, #8c8d8f 2.5deg 3.5deg, #4a4b4d 3.5deg 5deg);
+  box-shadow: inset 0 0 0 0.1cqw #000, inset 0 -0.3cqw 0.4cqw rgb(0 0 0 / 0.6);
+}
+
+.knob__cap,
+.mini-knob__body {
+  background:
+    radial-gradient(circle at 36% 28%, rgb(255 255 255 / 0.55), transparent 42%),
+    conic-gradient(from 20deg, rgb(255 255 255 / 0.38), rgb(0 0 0 / 0.28) 22%, rgb(255 255 255 / 0.34) 48%, rgb(0 0 0 / 0.3) 72%, rgb(255 255 255 / 0.38)),
+    var(--tex-spun, radial-gradient(#ddd, #aaa));
+  background-size: 100% 100%;
+}
+
+.knob__cap {
+  box-shadow:
+    inset 0 0.08cqw 0.06cqw rgb(255 255 255 / 0.9),
+    inset 0 -0.15cqw 0.3cqw rgb(0 0 0 / 0.55),
+    0 0 0 0.08cqw #0e0d0b,
+    0 0.1cqw 0.25cqw rgb(0 0 0 / 0.5);
+}
+
+/* The small knobs: a spun cap on a black knurled base. */
+.mini-knob__body {
+  box-shadow:
+    inset 0 0.06cqw 0.05cqw rgb(255 255 255 / 0.9),
+    inset 0 -0.12cqw 0.25cqw rgb(0 0 0 / 0.5),
+    0 0 0 0.22cqw #151517,
+    0 0 0 0.3cqw #3e3f42,
+    0 0.25cqw 0.45cqw 0.2cqw rgb(0 0 0 / 0.6);
+}
+
+/* ---------- The speaker: woven cloth behind a chrome frame ---------- */
+.grille {
+  border-radius: 0.4cqw;
+  background:
+    radial-gradient(80% 60% at 40% 20%, rgb(255 230 190 / 0.1), transparent 70%),
+    linear-gradient(rgb(0 0 0 / 0.3), transparent 18%, transparent 80%, rgb(0 0 0 / 0.35)),
+    var(--tex-cloth, #3a2c20);
+  background-size: 100% 100%, 100% 100%, 36px 36px;
+  box-shadow:
+    inset 0 0.3cqw 0.6cqw rgb(0 0 0 / 0.75),
+    0 0 0 0.16cqw #d8d3c6,
+    0 0 0 0.24cqw #6c675c,
+    0 0.12cqw 0.2cqw 0.24cqw rgb(0 0 0 / 0.4);
+}
+
+/* Feet: turned walnut with brass caps. */
+.tv__feet span {
+  background: linear-gradient(90deg, #1a0d06, #5a331a 40%, #2a160a);
+  box-shadow: inset 0 -2px 0 #b8955a, 0 5px 9px rgb(0 0 0 / 0.8);
+}
+
+/* The antenna: chrome telescoping rods on a weighted base. */
+.antenna line {
+  stroke: #d6d3cb;
+}
+
+.antenna__base {
+  fill: #1c1916;
+  stroke: #6a625a;
+}
+
+/* ---------- Without a graphics card ----------
+   Software compositing redraws everything under anything big that moves, every frame.
+   So on these sets the answer's light snaps on rather than fading, the set doesn't hop,
+   and the board's bulbs flash once: the same moment, without the stutter. */
+:is([data-quality="low"], [data-quality="minimal"]) .room__tint { transition: none; }
+:is([data-quality="low"], [data-quality="minimal"]) .room[data-stage="verdict"] .tv { animation: none; }
+:is([data-quality="low"], [data-quality="minimal"]) .quiz[data-stage="verdict"] .bulb::after { animation-iteration-count: 1; }
+
+/* ---------- Containment ----------
+   Each part of the set lays itself out on its own, so a change in one (a flap
+   falling, a lamp lighting) can't make the browser lay out the whole room again. */
+.alarm, .lava, .switch, .panel, .apron, .meter, .counter {
+  contain: layout style;
+}
+
+/* The picture's size comes from the set, never from what's on the air, so the tube can
+   wall itself off completely: nothing on screen ever makes the room lay out again. */
+.tube, .picture {
+  contain: strict;
+}
+
+/* Without a graphics card, big composited layers cost a redraw every frame the picture
+   changes, so the room's light layers are painted plainly instead. */
+:is([data-quality="low"], [data-quality="minimal"]) .room__tint { will-change: auto; }

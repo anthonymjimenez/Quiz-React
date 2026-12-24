@@ -55,9 +55,15 @@ export function TimeMeter({ seconds, live }: { seconds: number; live: boolean })
         <text x="100" y="72" className="meter__unit">
           SECONDS
         </text>
-        <g className={`meter__needle${snapping ? " meter__needle--snap" : ""}`} style={{ transform: `rotate(${live ? angleFor(seconds) : -SWEEP - 3}deg)` }}>
-          <line x1="100" y1="138" x2="100" y2="16" />
-        </g>
+      </svg>
+      {/* The needle is its own layer, turned by the compositor: moving it never redraws the dial. */}
+      <svg
+        className={`meter__needle${snapping ? " meter__needle--snap" : ""}`}
+        viewBox="0 0 200 92"
+        aria-hidden="true"
+        style={{ transform: `rotate(${live ? angleFor(seconds) : -SWEEP - 3}deg)` }}
+      >
+        <line x1="100" y1="138" x2="100" y2="16" />
       </svg>
       <div className="meter__glass" />
     </div>

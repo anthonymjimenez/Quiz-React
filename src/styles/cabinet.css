@@ -379,10 +379,18 @@
   text-anchor: middle;
 }
 
-.meter__needle {
-  transform-origin: 100px 138px;
-  transform-box: view-box;
+.meter .meter__needle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 200 / 92;
+  overflow: visible;
+  /* The pivot, at (100, 138) in the dial's drawing. */
+  transform-origin: 50% 150%;
   transition: transform 1s linear;
+  pointer-events: none;
 }
 
 /* A new round: it snaps back up and bounces. */
@@ -681,6 +689,12 @@
   color: rgb(239 232 210 / 0.82);
   background: transparent;
   transition: background 0.15s, color 0.15s;
+}
+
+a.quiet-button {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
 }
 
 .quiet-button[aria-pressed="false"] {

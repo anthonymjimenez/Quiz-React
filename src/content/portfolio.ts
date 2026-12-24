@@ -6,7 +6,7 @@ export const portfolio = {
   name: "Anthony Jimenez",
   role: "Developer & Designer",
   /** One line under your name on the final card. */
-  pitch: "Everything you just watched is code: the walnut, the glass, the static and the sound.",
+  pitch: "I built this little TV for the crew at Ares Station. They’ve got a job for you.",
   /** The main call to action. Point this at your portfolio site once you have the URL. */
   primaryLink: { label: "See my work", href: "https://github.com/anthonymjimenez" },
   links: [

@@ -1,0 +1,103 @@
+/* ---------- The broadcast ----------
+   The picture is a canvas: the receiver's output (broadcast/tube.ts). Over it lies
+   an invisible layer of real controls, placed from the same layout the camera
+   draws with. */
+.broadcast {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transition: opacity 0.4s ease-out;
+}
+
+/* Off, the tube is dark grey glass, not a black hole. */
+.tube:not(.tube--on) .broadcast {
+  opacity: 0;
+}
+
+.picture {
+  background: none;
+  color: inherit;
+  text-shadow: none;
+}
+
+.controls {
+  position: absolute;
+  inset: 0;
+}
+
+.controls--skip {
+  cursor: pointer;
+}
+
+.controls__answers {
+  position: absolute;
+  inset: 0;
+}
+
+/* An answer: invisible, because the camera draws it, including its focus. */
+.hit {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 1.4cqmin;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hit:disabled { cursor: default; }
+
+.hit:focus-visible {
+  outline: 2px solid rgb(255 250 235 / 0.5);
+  outline-offset: 3px;
+}
+
+/* With the picture on, the glass's reflection is drawn by the receiver itself (tube.ts):
+   a layer over a live picture would cost a full redraw every frame. Off, the glass shows. */
+.tube--on .tube__glass {
+  display: none;
+}
+
+.sponsor-hit {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 1000px) and (orientation: portrait) {
+  .apron .apron__row {
+    gap: 12px;
+    padding: 3px;
+    flex-wrap: nowrap;
+  }
+  .apron .apron__status { display: none; }
+  .apron .quiet-button,
+  .apron .start {
+    min-width: 0;
+    padding-inline: 5px;
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 44px;
+    font-size: clamp(10px, 2.85vw, 14px);
+    letter-spacing: 0.065em;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .apron .start { flex-grow: 1.15; }
+  .apron .apron__row--intro a { flex: 2 1 0; white-space: normal; }
+  .quiet-button[aria-pressed] { gap: 5px; }
+}
+
+@media (orientation: landscape) and (max-height: 570px) {
+  .apron .apron__status { display: none; }
+  .apron .apron__row { gap: 9px; }
+  .apron .quiet-button, .apron .start {
+    font-size: clamp(8px, 2.1vh, 11px);
+    letter-spacing: 0.05em;
+    min-width: 0;
+    padding-inline: 0.9cqw;
+  }
+}

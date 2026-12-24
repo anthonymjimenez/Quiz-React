@@ -1,99 +1,79 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sfx } from "../audio/sfx";
-import { currentStreak, streakMultiplier } from "../game/scoring";
-import type { PlayingState, Question } from "../game/types";
+import { studioLayout } from "../broadcast/studio";
+import type { PlayingState } from "../game/types";
 import { prefersReducedMotion } from "../tv/reducedMotion";
-import { Ground } from "./Ground";
-import { lookStyle } from "./TitleCard";
+
+type Stage = "asking" | "locked" | "verdict";
+
+/** After a miss, how long before the right answer lights up. */
+export const LATE_REVEAL_MS = 700;
 
 /** Enter and Space belong to whatever control has focus. A used answer button no longer counts. */
 export const onFocusedControl = (event: KeyboardEvent) =>
-  event.target instanceof Element && Boolean(event.target.closest("button:not(.answer), a, input"));
+  event.target instanceof Element && Boolean(event.target.closest("button:not(.hit), a, input"));
 
-function Answer({
-  option,
-  index,
-  question,
-  state,
-  onChoose,
-}: {
-  option: string;
-  index: number;
-  question: Question;
-  state: PlayingState;
-  onChoose: (option: string) => void;
-}) {
-  const record = state.beat === "revealed" ? state.answers.at(-1) : undefined;
-  let look = "idle";
-  if (record) {
-    if (option === question.correct) look = "correct";
-    else if (record.given === option) look = "wrong";
-    else look = "out";
-  }
-
-  return (
-    <li>
-      <button type="button" className={`answer answer--${look}`} style={{ "--i": index } as React.CSSProperties} disabled={state.beat !== "asking"} onClick={() => onChoose(option)}>
-        <span className="answer__num" aria-hidden="true">
-          {look === "correct" ? "✓" : look === "wrong" ? "✕" : index + 1}
-        </span>
-        <span className="answer__text">{option}</span>
-      </button>
-    </li>
-  );
-}
-
-/** The set reacts to the answer: spinning up when you're right, all but stalling when you're wrong. */
-function useGroundReaction(container: React.RefObject<HTMLDivElement | null>, reaction: string) {
-  useEffect(() => {
-    const art = container.current?.querySelector(".ground__art");
-    if (!art || prefersReducedMotion()) return;
-    const rate = reaction === "right" ? 6 : reaction === "wrong" ? 0.12 : 1;
-    art.getAnimations().forEach((animation) => animation.updatePlaybackRate(rate));
-  }, [container, reaction]);
-}
-
+/**
+ * The question's controls. What you see is drawn by the studio camera
+ * (broadcast/studio.ts); over each lamp window lies an invisible button, placed
+ * from the same layout, so pointer, keyboard and screen reader all work as
+ * they would on any page. The window under the pointer or focus lights up.
+ */
 export function QuestionScreen({
   state,
+  stage,
   paused,
   onChoose,
   onAdvance,
+  onFocusOption,
 }: {
   state: PlayingState;
+  stage: Stage;
   paused: boolean;
   onChoose: (option: string) => void;
   onAdvance: () => void;
+  onFocusOption: (index: number | null) => void;
 }) {
   const { questions, index, beat, answers } = state;
   const question = questions[index];
   const root = useRef<HTMLDivElement>(null);
   const promptRef = useRef<HTMLHeadingElement>(null);
+  const [aspect, setAspect] = useState(4 / 3);
   const last = beat === "revealed" ? answers.at(-1) : undefined;
-  const revealKey = last ? answers.length : 0;
-  const reaction = last ? (last.isCorrect ? "right" : "wrong") : "none";
-  useGroundReaction(root, reaction);
+  const verdict = stage === "verdict" && last;
 
   useEffect(() => {
-    if (!revealKey || !last) return;
-    if (last.isCorrect) sfx.correct(currentStreak(answers));
-    else if (last.given === null) sfx.timeUp();
-    else sfx.wrong();
-    // One reaction per answer, so this depends only on the answer itself.
-  }, [revealKey]);
+    const element = root.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const box = entry?.contentRect;
+      if (box && box.width && box.height) setAspect(box.width / box.height);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  // After a miss, the right answer lights up a beat later, with a chime.
+  const missed = verdict && !last.isCorrect;
+  useEffect(() => {
+    if (!missed || prefersReducedMotion()) return;
+    const timer = setTimeout(() => sfx.reveal(), LATE_REVEAL_MS);
+    return () => clearTimeout(timer);
+  }, [missed]);
 
   // New question: bring keyboard and screen-reader focus to it.
   useEffect(() => {
+    if (paused) return;
     promptRef.current?.focus({ preventScroll: true });
-    root.current?.scrollTo({ top: 0 });
-  }, [question?.id]);
+    onFocusOption(null);
+  }, [question?.id, onFocusOption, paused]);
 
-  // Number keys answer. During the reaction, Enter or Space moves straight on.
+  // Number keys answer. Once the verdict is in, Enter or Space moves straight on.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      // A held key repeats, and must not answer one question after another.
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || !question || paused) return;
       if (beat === "revealed") {
-        if ((event.key === "Enter" || event.key === " ") && !onFocusedControl(event)) {
+        if (stage === "verdict" && (event.key === "Enter" || event.key === " ") && !onFocusedControl(event)) {
           event.preventDefault();
           onAdvance();
         }
@@ -104,68 +84,62 @@ export function QuestionScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [beat, question, paused, onChoose, onAdvance]);
+  }, [beat, stage, question, paused, onChoose, onAdvance]);
 
   if (!question) return null;
 
-  const isFinal = index + 1 === questions.length;
-  const multiplier = streakMultiplier(currentStreak(answers) + 1);
-  const announcement = last
+  // The camera's layout, in percentages of the picture.
+  const w = 1000;
+  const h = w / aspect;
+  const layout = studioLayout(w, h);
+  const announcement = verdict
     ? last.isCorrect
       ? `Correct. Plus ${last.points} points.`
       : `${last.given === null ? "Time’s up." : "Wrong."} The answer is ${question.correct}.`
-    : "";
+    : stage === "locked"
+      ? "Locked in."
+      : "";
 
   return (
     <div
       ref={root}
-      className="picture__scroll on-air"
-      style={lookStyle(question.look)}
-      data-pattern={question.look.pattern}
-      data-reaction={reaction}
+      className="controls"
+      inert={paused}
       onClick={() => {
-        if (beat === "revealed") onAdvance();
+        if (stage === "verdict") onAdvance();
       }}
     >
-      <Ground />
-      <div className="quiz" data-beat={beat}>
-        <div key={question.id} className="quiz__plate">
-          <header className="quiz__head">
-            <span>
-              {index + 1}/{questions.length}
-            </span>
-            <ol className="ticks" aria-hidden="true">
-              {questions.map((item, i) => {
-                const answer = answers[i];
-                return <li key={item.id} className={answer ? (answer.isCorrect ? "tick--hit" : "tick--miss") : i === index ? "tick--now" : ""} />;
-              })}
-            </ol>
-            <span>
-              {isFinal ? "Grand prize · " : ""}
-              {question.points}
-              {multiplier > 1 ? ` ×${multiplier}` : ""}
-            </span>
-          </header>
-          <h2 ref={promptRef} tabIndex={-1} className="prompt">
-            {question.prompt}
-          </h2>
-          {last && (
-            <p className={`stamp stamp--${last.isCorrect ? "right" : "wrong"}`} aria-hidden="true">
-              {last.isCorrect ? `+${last.points}` : last.given === null ? "Time!" : "Nope!"}
-            </p>
-          )}
-        </div>
-
-        <ol key={`answers-${question.id}`} className="answers">
-          {question.options.map((option, i) => (
-            <Answer key={option} option={option} index={i} question={question} state={state} onChoose={onChoose} />
-          ))}
-        </ol>
-
-        <p className="sr-only" role="status">
-          {announcement}
-        </p>
-      </div>
+      <h2 ref={promptRef} tabIndex={-1} className="sr-only">
+        Round {index + 1} of {questions.length}, for {question.points} points. {question.prompt}
+      </h2>
+      <ol className="controls__answers">
+        {question.options.map((option, i) => {
+          const r = layout.answers[i];
+          if (!r) return null;
+          return (
+            <li key={option}>
+              <button
+                type="button"
+                className="hit"
+                style={{ left: `${(r.x / w) * 100}%`, top: `${(r.y / h) * 100}%`, width: `${(r.w / w) * 100}%`, height: `${(r.h / h) * 100}%` }}
+                disabled={beat !== "asking" || paused}
+                aria-label={`${i + 1}: ${option}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onChoose(option);
+                }}
+                onPointerEnter={() => beat === "asking" && onFocusOption(i)}
+                onPointerLeave={() => onFocusOption(null)}
+                onFocus={() => onFocusOption(i)}
+                onBlur={() => onFocusOption(null)}
+              />
+            </li>
+          );
+        })}
+      </ol>
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
     </div>
   );
 }

@@ -2,19 +2,24 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { music, type Cue } from "./audio/music";
 import { hushEffects, setAmbience, setPowered, sfx } from "./audio/sfx";
 import { portfolio } from "./content/portfolio";
-import { BREAKS_AFTER_ROUND, episodeTitle, finaleLook, prepareEpisode, SHOW_STATION, stations, titleLook } from "./game/episode";
+import { openingSponsor } from "./content/sponsor";
+import { BREAKS_AFTER_ROUND, sponsors, finaleLook, prepareEpisode, SHOW_STATION, stations, titleLook } from "./game/episode";
 import { gameReducer, initialState } from "./game/reducer";
-import { summarize } from "./game/scoring";
-import type { GameState, Phase } from "./game/types";
+import { currentStreak, ratingFor, streakMultiplier, summarize } from "./game/scoring";
+import type { GameState, Phase, PlayingState } from "./game/types";
+import { adScene } from "./broadcast/ads";
+import { BILLBOARD_MS, billboardScene } from "./broadcast/billboard";
+import type { Scene } from "./broadcast/paint";
+import { barsScene, blankScene, creditsScene, finaleScene, leaderScene, slateScene, titleScene } from "./broadcast/scenes";
+import { studioScene } from "./broadcast/studio";
 import { Credits } from "./screens/Credits";
 import { FilmLeader, LEADER_MS } from "./screens/FilmLeader";
 import { FinaleScreen } from "./screens/FinaleScreen";
-import { ColorBars } from "./screens/OffAir";
-import { QuestionScreen } from "./screens/QuestionScreen";
-import { AdFilm, CommercialBreak } from "./screens/Sponsor";
-import { TitleCard } from "./screens/TitleCard";
+import { LATE_REVEAL_MS, QuestionScreen } from "./screens/QuestionScreen";
+import { type BreakPart, CommercialBreak } from "./screens/Sponsor";
 import { useShotClock } from "./screens/useShotClock";
 import { prefersReducedMotion } from "./tv/reducedMotion";
+import { lavaLamp } from "./tv/LavaLamp";
 import { Television, type Lamp } from "./tv/Television";
 
 const SCENE_CHANGE_MS = 560;
@@ -22,10 +27,33 @@ const CHANNEL_FLICK_MS = 210;
 const BREAK_STATIC_MS = 340;
 const AD_CLICK_GUARD_MS = 350;
 const WARM_UP_STATIC_MS = 620;
-/** How long an answer's reaction holds before the next question. Wrong answers need time to read. */
-const HOLD_RIGHT_MS = 800;
-const HOLD_WRONG_MS = 1300;
-const HOLD_REDUCED_MS = 1700;
+/** An answer locks in, with a relay click, before the board gives its verdict. */
+const LOCK_MS = 780;
+const LOCK_REDUCED_MS = 300;
+/** How long the verdict holds before the next question. A miss needs time to show the right answer. */
+const HOLD_RIGHT_MS = 2100;
+const HOLD_WRONG_MS = 2700;
+const HOLD_REDUCED_MS = 2600;
+
+export type Stage = "asking" | "locked" | "verdict";
+
+/**
+ * The game records an answer at once, but the show takes a breath: the answer
+ * locks in with a relay click, then the verdict lands. Running out of time needs
+ * no suspense, so it goes straight to the verdict.
+ */
+function useStage(playing: PlayingState | null): Stage {
+  const answered = playing?.beat === "revealed" ? playing.answers.length : 0;
+  const timedOut = playing?.beat === "revealed" && playing.answers.at(-1)?.given === null;
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (!answered || timedOut) return;
+    const timer = setTimeout(() => setShown(answered), prefersReducedMotion() ? LOCK_REDUCED_MS : LOCK_MS);
+    return () => clearTimeout(timer);
+  }, [answered, timedOut]);
+  if (!answered) return "asking";
+  return timedOut || shown === answered ? "verdict" : "locked";
+}
 
 /**
  * Scene changes happen in the static, like changing channels: the snow comes
@@ -59,10 +87,17 @@ function useSceneChange(state: GameState) {
 }
 
 function windowTitle(frame: GameState): string {
-  if (frame.phase === "playing") return `Round ${frame.index + 1} of ${frame.questions.length} · Who Knew?!`;
-  if (frame.phase === "results") return "Final score · Who Knew?!";
+  if (frame.phase === "playing") return `Round ${frame.index + 1} of ${frame.questions.length} · Pimm’s Quiz`;
+  if (frame.phase === "results") return "Final score · Pimm’s Quiz";
   if (frame.phase === "credits") return `${portfolio.name} · ${portfolio.role}`;
-  return "Who Knew?! A quiz show in full color";
+  return "Pimm’s Quiz · Live from Mars, in full color";
+}
+
+/** When something began: the moment its key first showed up. Scenes time themselves from it. */
+function useSince(key: string): number {
+  const mark = useRef({ key: "", at: 0 });
+  if (mark.current.key !== key) mark.current = { key, at: performance.now() };
+  return mark.current.at;
 }
 
 /** A shareable link straight to the credits, for anyone with no time for a quiz. */
@@ -72,8 +107,7 @@ export function App() {
   const [state, dispatch] = useReducer(gameReducer, initialState, startingState);
   const { frame, tuning } = useSceneChange(state);
 
-  // You arrive at a set that's switched off, unless you came straight for the credits.
-  const [power, setPower] = useState(() => state.phase === "credits");
+  const [power, setPower] = useState(true);
   const [warming, setWarming] = useState(false);
   useEffect(() => setPowered(power), [power]);
   const warmTimer = useRef(0);
@@ -100,21 +134,27 @@ export function App() {
     flickChannel();
   };
 
+  // Each episode is brought to you by one sponsor, picked when it starts.
+  const sponsor = useRef(0);
   const start = useCallback(() => {
+    sponsor.current = Math.floor(Math.random() * sponsors.length);
     setDial(SHOW_STATION); // Start always finds the show.
     sfx.press();
     dispatch({ type: "START", shotClock: clockOn, questions: prepareEpisode() });
   }, [clockOn]);
 
   // The film leader and bumper play, then the show starts.
-  const opening = state.phase === "opening";
+  const opening = frame.phase === "opening" && state.phase === "opening";
   useEffect(() => {
     if (!opening || !power) return;
-    const timer = setTimeout(() => dispatch({ type: "OPENED" }), prefersReducedMotion() ? 400 : LEADER_MS);
+    // The leader, the colour bumper, then a word from tonight's sponsor.
+    const timer = setTimeout(() => dispatch({ type: "OPENED" }), prefersReducedMotion() ? 400 : LEADER_MS + BILLBOARD_MS);
     return () => clearTimeout(timer);
   }, [opening, power]);
 
   const playing = frame.phase === "playing" ? frame : null;
+  const stage = useStage(playing);
+  const round = playing?.index ?? 0;
   const clock = useShotClock(
     Boolean(playing?.shotClock && playing.beat === "asking" && power && !tuning && adBreak === null),
     playing ? `${playing.questions[playing.index]?.id}` : "",
@@ -139,8 +179,7 @@ export function App() {
   const stillPlaying = state.phase === "playing";
   const advance = useCallback(() => {
     if (!stillPlaying) return;
-    const breakIndex = BREAKS_AFTER_ROUND.indexOf(playedRound);
-    if (breakIndex >= 0) setAdBreak(breakIndex);
+    if (BREAKS_AFTER_ROUND.includes(playedRound)) setAdBreak(sponsor.current);
     dispatch({ type: "NEXT" });
   }, [playedRound, stillPlaying]);
 
@@ -152,55 +191,81 @@ export function App() {
   const breakEndedAt = useRef(0);
   const endBreak = useCallback(() => {
     breakEndedAt.current = performance.now();
-    hushEffects(); // A skipped commercial takes its jingle and sound cues with it.
+    hushEffects(); // Stop any remaining product effects when the viewer skips.
     setAdBreak(null);
     flickChannel(BREAK_STATIC_MS);
-    // Back to the show: put focus back on the question.
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(".prompt")?.focus({ preventScroll: true }));
   }, [flickChannel]);
 
-  // The answer's reaction plays, then the show moves on by itself.
+  // The answer locks in, the verdict plays, then the show moves on by itself.
   const revealedAnswers = playing?.beat === "revealed" ? playing.answers.length : 0;
-  const revealedRight = playing?.answers.at(-1)?.isCorrect;
+  const lastAnswer = playing?.answers.at(-1);
+  const revealedRight = lastAnswer?.isCorrect;
+  const verdictIn = stage === "verdict";
   useEffect(() => {
-    if (!revealedAnswers || !power) return;
+    if (!revealedAnswers || !verdictIn || !power) return;
     const hold = prefersReducedMotion() ? HOLD_REDUCED_MS : revealedRight ? HOLD_RIGHT_MS : HOLD_WRONG_MS;
     const timer = setTimeout(advance, hold);
     return () => clearTimeout(timer);
-  }, [revealedAnswers, revealedRight, power, advance]);
+  }, [revealedAnswers, revealedRight, verdictIn, power, advance]);
+
+  // The music recedes for the relay and the verdict.
+  const streakNow = playing ? currentStreak(playing.answers) : 0;
+  useEffect(() => {
+    if (!revealedAnswers || stage !== "locked") return;
+    sfx.lockIn();
+    music.lockIn();
+    // Only the answer itself matters here.
+  }, [revealedAnswers, stage === "locked"]);
+  useEffect(() => {
+    if (!revealedAnswers || !verdictIn || !lastAnswer) return;
+    if (lastAnswer.isCorrect) sfx.correct(streakNow);
+    else if (lastAnswer.given === null) sfx.timeUp();
+    else sfx.wrong();
+    music.verdict(lastAnswer.isCorrect);
+    if (lastAnswer.points > 0) sfx.tally(Math.round(lastAnswer.points / 30), 0.85);
+    lavaLamp.kick(lastAnswer.isCorrect ? "right" : "wrong");
+    // One verdict per answer.
+  }, [revealedAnswers, verdictIn]);
+
+  // A new question: the latched key springs back up.
+  useEffect(() => {
+    if (round > 0) sfx.keyUp();
+  }, [round]);
 
   // Every new round, the dial clicks over to the next channel.
-  const round = playing?.index ?? 0;
   useEffect(() => {
-    if (round > 0) flickChannel(BREAKS_AFTER_ROUND.includes(round) ? BREAK_STATIC_MS : CHANNEL_FLICK_MS);
+    // No snow between rounds: the dial clicks over and the next board dissolves in.
+    if (round > 0) sfx.dial();
   }, [round, flickChannel]);
 
   useEffect(() => {
     document.title = windowTitle(frame);
   }, [frame]);
 
-  // The soundtrack follows the show, and changes at the top of the next bar.
+  // Keep playback continuous between rounds and across the opening.
   const roundNumber = playing ? playing.index + 1 : 0;
   const finalRound = playing ? playing.index + 1 === playing.questions.length : false;
   const onAir = frame.phase;
   const stationKind = stations[dial]?.kind;
   useEffect(() => {
     let cue: Cue | null = null;
+    if (power && adBreak !== null) cue = "ad";
     if (power && adBreak === null) {
       if (onAir === "setup" && stationKind === "show") cue = "title";
+      if (onAir === "setup" && stationKind === "ad") cue = "ad";
       if (onAir === "playing") cue = finalRound ? "final" : "quiz";
-      if (onAir === "credits") cue = "outro";
+      if (onAir === "opening") cue = "title";
+      if (onAir === "results" || onAir === "credits") cue = "outro";
     }
-    music.set(cue, roundNumber);
+    music.set(cue);
     setAmbience(power && onAir === "setup" ? (stationKind === "snow" ? "snow" : stationKind === "bars" ? "tone" : null) : null);
   }, [power, adBreak, onAir, stationKind, finalRound, roundNumber]);
 
-  // The band dips so the answer's sound lands. A wrong one takes the wind right out of it.
-  const answered = playing?.beat === "revealed" ? (playing.answers.at(-1)?.isCorrect ? "right" : "wrong") : null;
+  // Make room for the last five ticks.
+  const asking = playing?.beat === "asking" && Boolean(playing.shotClock) && adBreak === null && power;
   useEffect(() => {
-    if (answered === "right") music.duck(0.55, 0.45);
-    if (answered === "wrong") music.duck(0.25, 0.8);
-  }, [answered, playing?.index]);
+    music.pressure(asking ? Math.max(0, Math.min(1, (6 - clock.left) / 5)) : 0);
+  }, [asking, clock.left]);
 
   // Focus Start when the title comes on, so Enter is always enough to begin.
   const onTitle = frame.phase === "setup";
@@ -214,14 +279,16 @@ export function App() {
   }, [power, onTitle]);
 
   const answers = frame.phase === "playing" || frame.phase === "results" ? frame.answers : [];
-  const { score: liveScore } = summarize(answers, answers.length);
+  // The board only pays out once the verdict is in.
+  const paid = stage === "locked" ? answers.slice(0, -1) : answers;
+  const { score: liveScore } = summarize(paid, paid.length);
   // The counter is hardware: it holds the final score through the credits.
   const heldScore = useRef(0);
   if (frame.phase === "playing" || frame.phase === "results") heldScore.current = liveScore;
   else if (frame.phase === "setup" || frame.phase === "opening") heldScore.current = 0;
   const score = heldScore.current;
   const last = answers.at(-1);
-  const lamp: Lamp = playing?.beat === "revealed" && last ? (last.isCorrect ? "right" : "wrong") : null;
+  const lamp: Lamp = playing?.beat === "revealed" && last && stage === "verdict" ? (last.isCorrect ? "right" : "wrong") : null;
 
   const question = playing?.questions[playing.index];
   const chosen = playing?.beat === "revealed" ? last?.given : undefined;
@@ -229,15 +296,13 @@ export function App() {
   const station = stations[dial];
   const offChannel = frame.phase === "setup" && station?.kind !== "show";
 
-  // The colour the picture throws into the room.
+  // The colour the picture throws into the room. It only changes with the scene, which
+  // repaints the room's big soft lights; the answer's own flashes of colour are separate
+  // pre-lit layers that just fade in and out (see Television).
   const glow =
     adBreak !== null
       ? "#f5c21f"
-      : lamp === "right"
-      ? "#5fe06b"
-      : lamp === "wrong"
-        ? "#ef3a2a"
-        : offChannel
+      : offChannel
           ? "#9a9c9e"
           : frame.phase === "setup"
             ? titleLook.a
@@ -248,6 +313,58 @@ export function App() {
                 : frame.phase === "results"
                   ? finaleLook.a
                   : "#8a7a66";
+
+  // ---------- What's on the air ----------
+  const [focus, setFocus] = useState<number | null>(null);
+  const focusOption = useCallback((index: number | null) => setFocus(index), []);
+  const [breakPart, setBreakPart] = useState<{ part: BreakPart; at: number } | null>(null);
+  const onBreakPart = useCallback((part: BreakPart, at: number) => setBreakPart({ part, at }), []);
+  useEffect(() => {
+    if (adBreak === null) setBreakPart(null);
+  }, [adBreak]);
+  const stageAt = useSince(`${frame.phase}-${playing?.index ?? -1}-${stage}`);
+  const shownAt = useSince(`${frame.phase}-${playing?.index ?? -1}`);
+  const phaseAt = useSince(opening && !power ? "paused" : frame.phase);
+  const channelAt = useSince(`${frame.phase}-${dial}`);
+
+  let scene: Scene;
+  if (frame.phase === "setup") {
+    scene =
+      station?.kind === "show"
+        ? titleScene(station.number)
+        : station?.kind === "bars"
+          ? barsScene()
+          : station?.kind === "ad"
+            ? adScene(station.sponsor, channelAt, true)
+            : blankScene(`snow-${dial}`);
+  } else if (frame.phase === "opening") {
+    // One scene for the whole opening, handing over from the leader to the sponsor on its own clock.
+    const leader = leaderScene(phaseAt);
+    const billboard = billboardScene(phaseAt + LEADER_MS);
+    scene = { id: `opening-${phaseAt}`, draw: (ctx, w, h, now) => (now - phaseAt < LEADER_MS ? leader : billboard).draw(ctx, w, h, now) };
+  } else if (frame.phase === "playing" && adBreak !== null) {
+    scene = !breakPart ? slateScene("in", phaseAt) : breakPart.part === "film" ? adScene(adBreak, breakPart.at) : slateScene(breakPart.part, breakPart.at);
+  } else if (frame.phase === "playing" && question) {
+    scene = studioScene({
+      question,
+      round: frame.index + 1,
+      rounds: frame.questions.length,
+      answers: frame.answers,
+      stage,
+      stageAt,
+      shownAt,
+      focus,
+      multiplier: streakMultiplier(currentStreak(frame.answers) + 1),
+      lateMs: LATE_REVEAL_MS,
+    });
+  } else if (frame.phase === "results") {
+    const summary = summarize(frame.answers, frame.questions.length);
+    scene = finaleScene(summary.score, summary.correct, summary.total, ratingFor(summary.percent), phaseAt);
+  } else if (frame.phase === "credits") {
+    scene = creditsScene(phaseAt);
+  } else {
+    scene = blankScene();
+  }
 
   const togglePower = () => {
     window.clearTimeout(warmTimer.current);
@@ -268,6 +385,7 @@ export function App() {
 
   return (
     <Television
+      scene={scene}
       power={power}
       onTogglePower={togglePower}
       tuning={tuning || flick || warming}
@@ -281,17 +399,18 @@ export function App() {
       clockLive={Boolean(playing?.shotClock)}
       score={score}
       lamp={lamp}
+      stage={playing ? stage : "asking"}
       apron={
         <>
-          {frame.phase === "setup" && !power && (
+          {!power && (
             <div className="apron__row">
               <p className="apron__status">
-                <span className="engraved engraved--small">It’s 1968, and there’s nothing to do</span>
+                <span className="engraved engraved--small">Sol 1968. Another quiet night on Mars</span>
                 <span>Go on. Turn on the set.</span>
               </p>
-              <button type="button" className="quiet-button" onClick={() => { togglePower(); dispatch({ type: "CREDITS" }); }}>
-                Skip to the credits
-              </button>
+              {onTitle && <button type="button" className="quiet-button" onClick={() => { togglePower(); dispatch({ type: "CREDITS" }); }}>
+                Credits
+              </button>}
               <button ref={powerButton} type="button" className="start start--waiting" onClick={togglePower}>
                 Turn on
               </button>
@@ -309,8 +428,8 @@ export function App() {
               <p className="apron__status">
                 {station?.kind === "show" ? (
                   <>
-                    <span className="engraved engraved--small">Tonight on Channel 4</span>
-                    <span>{episodeTitle}</span>
+                    <span className="engraved engraved--small">Channel 4  ·  4 rounds</span>
+                    <span>From Ares Station</span>
                   </>
                 ) : (
                   <>
@@ -330,24 +449,23 @@ export function App() {
               >
                 Clock {clockOn ? "on" : "off"}
               </button>
-              <button type="button" className="quiet-button" onClick={() => dispatch({ type: "CREDITS" })}>
-                Skip to the credits
-              </button>
+              <a className="quiet-button" href={openingSponsor.url} target="_blank" rel="noreferrer">Mars game ↗</a>
               <button ref={startButton} className="start" type="submit">
-                Start
+                Play quiz
               </button>
             </form>
           )}
 
-          {frame.phase === "opening" && (
-            <div className="apron__row apron__row--end">
+          {power && frame.phase === "opening" && (
+            <div className="apron__row apron__row--intro">
+              <a className="quiet-button" href={openingSponsor.url} target="_blank" rel="noreferrer">{openingSponsor.name.join(" ")}</a>
               <button type="button" className="quiet-button" onClick={() => dispatch({ type: "OPENED" })}>
-                Skip the intro
+                Skip intro
               </button>
             </div>
           )}
 
-          {frame.phase === "playing" && question && (
+          {power && frame.phase === "playing" && question && (
             <div className="apron__row">
               {/* Hardware twins of the on-screen answers. The on-screen buttons are the accessible ones. */}
               <div className="keys keys--answers" aria-hidden="true">
@@ -356,7 +474,7 @@ export function App() {
                     key={option}
                     type="button"
                     tabIndex={-1}
-                    className={`key key--press${chosen === option ? " key--down" : ""}`}
+                    className={`key key--press${chosen === option ? ` key--down${stage === "verdict" ? (last?.isCorrect ? " key--right" : " key--wrong") : ""}` : ""}`}
                     disabled={frame.beat !== "asking" || adBreak !== null || !power}
                     onClick={() => choose(option)}
                   >
@@ -376,7 +494,7 @@ export function App() {
             </div>
           )}
 
-          {frame.phase === "results" && (
+          {power && frame.phase === "results" && (
             <div className="apron__row">
               <button type="button" className="quiet-button" onClick={start}>
                 Play again
@@ -384,36 +502,35 @@ export function App() {
               <button
                 ref={rollCredits}
                 type="button"
-                className="start"
+                className="quiet-button"
                 onClick={() => {
                   sfx.press();
                   dispatch({ type: "CREDITS" });
                 }}
               >
-                Roll credits
+                Credits
               </button>
+              <GameLink />
             </div>
           )}
 
-          {frame.phase === "credits" && (
+          {power && frame.phase === "credits" && (
             <div className="apron__row">
               <button type="button" className="quiet-button" onClick={start}>
-                Play the show
+                Replay
               </button>
-              <a className="start start--link" href={portfolio.primaryLink.href} target="_blank" rel="noreferrer">
-                {portfolio.primaryLink.label}
+              <a className="quiet-button" href={portfolio.primaryLink.href} target="_blank" rel="noreferrer">
+                GitHub ↗
               </a>
+              <GameLink />
             </div>
           )}
         </>
       }
     >
-      {frame.phase === "setup" && station?.kind === "show" && <TitleCard dial={dial} />}
-      {frame.phase === "setup" && station?.kind === "bars" && <ColorBars />}
-      {frame.phase === "setup" && station?.kind === "ad" && power && <AdFilm key={station.sponsor} index={station.sponsor} loop />}
-      {frame.phase === "opening" && <FilmLeader />}
-      {frame.phase === "playing" && <QuestionScreen state={frame} paused={adBreak !== null || !power} onChoose={choose} onAdvance={advance} />}
-      {frame.phase === "playing" && adBreak !== null && <CommercialBreak index={adBreak} paused={!power} onDone={endBreak} />}
+      {opening && power && <FilmLeader />}
+      {frame.phase === "playing" && <QuestionScreen state={frame} stage={stage} paused={adBreak !== null || !power} onChoose={choose} onAdvance={advance} onFocusOption={focusOption} />}
+      {frame.phase === "playing" && adBreak !== null && <CommercialBreak index={adBreak} paused={!power} onDone={endBreak} onPart={onBreakPart} />}
       {frame.phase === "results" && (
         <FinaleScreen
           state={frame}
@@ -428,4 +545,9 @@ export function App() {
       {frame.phase === "credits" && <Credits />}
     </Television>
   );
+}
+
+
+function GameLink() {
+  return <a className="start start--link" href={openingSponsor.url} target="_blank" rel="noreferrer">Play Mars ↗</a>;
 }
