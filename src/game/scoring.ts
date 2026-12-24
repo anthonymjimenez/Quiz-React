@@ -54,9 +54,9 @@ export interface Rating {
 
 /** The verdict from the network. */
 export function ratingFor(percent: number): Rating {
-  if (percent === 100) return { headline: "Picked up for ten seasons", note: "A flawless episode. The network is calling your agent.", tier: 3 };
-  if (percent >= 70) return { headline: "Renewed for another season", note: "The studio audience would like you back next week.", tier: 2 };
-  if (percent >= 40) return { headline: "Moved to the late-night slot", note: "Small audience, but a devoted one.", tier: 1 };
-  if (percent > 0) return { headline: "Cancelled, with a cult following", note: "Someone, somewhere, is writing a petition.", tier: 0 };
-  return { headline: "Pulled after the pilot", note: "We'll always have the one episode.", tier: 0 };
+  if (percent === 100) return { headline: "Picked up for ten seasons", note: "Wick wants a rematch. Your crew wants breakfast.", tier: 3 };
+  if (percent >= 70) return { headline: "Renewed for another season", note: "Ares Station called. You start as their boss today.", tier: 2 };
+  if (percent >= 40) return { headline: "Moved to the late-night slot", note: "Night shift loved you. Meet them on Mars.", tier: 1 };
+  if (percent > 0) return { headline: "Cancelled, with a cult following", note: "Wick still saved you a seat at breakfast.", tier: 0 };
+  return { headline: "Pulled after the pilot", note: "Good news. Your job on Mars is still open.", tier: 0 };
 }

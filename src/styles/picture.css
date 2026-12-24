@@ -16,9 +16,10 @@
   overflow: clip;
 }
 
+/* The op-art stands still: under the picture tube, anything that moves costs a full redraw. */
 .ground__art {
   position: absolute;
-  will-change: transform;
+  animation: none !important;
 }
 
 /* Rays and rings need a square big enough to cover the corners at any angle. */
@@ -34,7 +35,7 @@
 /* Rays turn. */
 [data-pattern="rays"] .ground__art {
   background: repeating-conic-gradient(from 0deg at 50% 50%, var(--a) 0 12deg, var(--b) 12deg 24deg);
-  animation: ground-turn 26s linear infinite;
+  animation: ground-turn 48s linear infinite;
 }
 
 @keyframes ground-turn {
@@ -46,7 +47,7 @@
 [data-pattern="rings"] .ground__art {
   border-radius: 50%;
   background: radial-gradient(circle closest-side, var(--a) 0.00% 0.68%, var(--b) 0.68% 0.89%, var(--a) 0.89% 1.16%, var(--b) 1.16% 1.50%, var(--a) 1.50% 1.95%, var(--b) 1.95% 2.54%, var(--a) 2.54% 3.30%, var(--b) 3.30% 4.29%, var(--a) 4.29% 5.58%, var(--b) 5.58% 7.25%, var(--a) 7.25% 9.43%, var(--b) 9.43% 12.26%, var(--a) 12.26% 15.94%, var(--b) 15.94% 20.72%, var(--a) 20.72% 26.93%, var(--b) 26.93% 35.01%, var(--a) 35.01% 45.52%, var(--b) 45.52% 59.17%, var(--a) 59.17% 76.92%, var(--b) 76.92% 100.00%);
-  animation: ground-tunnel 2.2s linear infinite;
+  animation: ground-tunnel 7s linear infinite;
 }
 
 @keyframes ground-tunnel {
@@ -63,7 +64,7 @@
 
 [data-pattern="stripes"] .ground__art {
   background: repeating-linear-gradient(118deg, var(--a) 0 7cqmin, var(--b) 7cqmin 14cqmin);
-  animation: ground-stripes 1.7s linear infinite;
+  animation: ground-stripes 6s linear infinite;
 }
 
 @keyframes ground-stripes {
@@ -72,7 +73,7 @@
 
 [data-pattern="checks"] .ground__art {
   background: repeating-conic-gradient(var(--a) 0 25%, var(--b) 0 50%) 0 0 / 17cqmin 17cqmin;
-  animation: ground-checks 2.6s linear infinite;
+  animation: ground-checks 8s linear infinite;
 }
 
 @keyframes ground-checks {
@@ -365,15 +366,6 @@
   transition: filter 0.14s;
 }
 
-.on-air[data-reaction="right"] > .ground { animation: ground-flash 0.5s ease-out; }
-
-.on-air[data-reaction="wrong"] > .ground { filter: grayscale(0.92) brightness(0.55); }
-
-@keyframes ground-flash {
-  0% { filter: brightness(1.9) saturate(1.35); }
-  100% { filter: none; }
-}
-
 .quiz {
   position: relative;
   display: flex;
@@ -391,11 +383,12 @@
   color: #fff6dd;
   background: var(--deep);
   box-shadow: 1.3cqmin 1.3cqmin 0 rgb(17 10 4 / 0.72);
-  animation: plate-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+  animation: plate-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* The board dissolves up into place, as a studio camera would find it. */
 @keyframes plate-in {
-  from { transform: translateY(-7cqmin) scale(0.94); opacity: 0; }
+  from { transform: translateY(2.5cqmin); opacity: 0; filter: blur(2px); }
 }
 
 .quiz__head {
@@ -472,15 +465,10 @@
   text-shadow: none;
   transform: rotate(-5deg);
   box-shadow: 0.7cqmin 0.7cqmin 0 rgb(17 10 4 / 0.8);
-  animation: stamp-slam 0.24s cubic-bezier(0.2, 1.8, 0.4, 1);
 }
 
 .stamp--right { color: #07230c; background: #8dff6e; }
 .stamp--wrong { color: #fff; background: #e8361f; }
-
-@keyframes stamp-slam {
-  from { transform: scale(2.2) rotate(-14deg); opacity: 0; }
-}
 
 .answers {
   display: grid;
@@ -508,12 +496,12 @@
   background: #fff6dd;
   box-shadow: 0.75cqmin 0.75cqmin 0 rgb(17 10 4 / 0.72);
   text-shadow: none;
-  animation: answer-in 0.28s cubic-bezier(0.2, 1.5, 0.4, 1) calc(var(--i) * 45ms) both;
+  animation: answer-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(0.3s + var(--i) * 110ms) both;
   transition: transform 0.09s, box-shadow 0.09s, background 0.06s, opacity 0.1s;
 }
 
 @keyframes answer-in {
-  from { transform: translateY(5cqmin) scale(0.92); opacity: 0; }
+  from { transform: translateY(2cqmin); opacity: 0; }
 }
 
 .answer__num {
@@ -552,11 +540,6 @@ li:nth-child(even) .answer--idle .answer__num { background: var(--b); }
   }
 }
 
-.answer--idle:active {
-  transform: translate(0.5cqmin, 0.5cqmin);
-  box-shadow: 0.15cqmin 0.15cqmin 0 rgb(17 10 4 / 0.78);
-}
-
 .answer--out {
   color: rgb(255 246 221 / 0.6);
   background: var(--deep);
@@ -571,11 +554,6 @@ li:nth-child(even) .answer--idle .answer__num { background: var(--b); }
 .answer--correct {
   color: #07230c;
   background: #8dff6e;
-  animation: answer-right 0.34s cubic-bezier(0.2, 1.7, 0.4, 1);
-}
-
-@keyframes answer-right {
-  0% { transform: scale(1.09); background: #fff; }
 }
 
 .answer--correct .answer__num {
@@ -586,12 +564,6 @@ li:nth-child(even) .answer--idle .answer__num { background: var(--b); }
 .answer--wrong {
   color: #fff;
   background: #e8361f;
-  animation: answer-wrong 0.3s ease-in-out;
-}
-
-@keyframes answer-wrong {
-  20%, 60% { transform: translateX(-1.3cqmin); }
-  40%, 80% { transform: translateX(1.3cqmin); }
 }
 
 .answer--wrong .answer__num {
@@ -617,22 +589,6 @@ li:nth-child(even) .answer--idle .answer__num { background: var(--b); }
   inset: 0;
   z-index: 1;
   cursor: pointer;
-}
-
-.ad-break__back {
-  position: absolute;
-  left: 50%;
-  top: 5cqmin;
-  padding: 0.5cqmin 2cqmin;
-  font-size: max(10px, 2.2cqmin);
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  text-shadow: none;
-  color: #fff6dd;
-  background: #17100a;
-  transform: translateX(-50%);
 }
 
 .ad {
@@ -801,9 +757,9 @@ li:nth-child(even) .answer--idle .answer__num { background: var(--b); }
 }
 
 /* Kwik-Brite: poor Walter, the scrub, the smile. */
-[data-ad="kwik"][data-beat="0"] .ad__art { background: #b5b09a; }
-[data-ad="kwik"][data-beat="1"] .ad__art { background: #f5c21f; }
-[data-ad="kwik"][data-beat="2"] .ad__art { background: #ffd84f; }
+[data-ad="kwik"] .ad__shot[data-shot="0"] .ad__art { background: #b5b09a; }
+[data-ad="kwik"] .ad__shot[data-shot="1"] .ad__art { background: #f5c21f; }
+[data-ad="kwik"] .ad__shot[data-shot="2"] .ad__art { background: #ffd84f; }
 [data-ad="kwik"] .ad__plate { background: #d8301c; }
 [data-ad="kwik"] .ad__line { background: #fff6dd; }
 [data-ad="kwik"] .ad__price { color: #fff6dd; background: #1f4fbf; }
@@ -863,9 +819,9 @@ li:nth-child(even) .answer--idle .answer__num { background: var(--b); }
 }
 
 /* Dandy-O: the alarm, the pour, out the door. */
-[data-ad="dandy"][data-beat="0"] .ad__art { background: #a59f8c; }
-[data-ad="dandy"][data-beat="1"] .ad__art { background: #1fb6c9; }
-[data-ad="dandy"][data-beat="2"] .ad__art { background: #5fd4e0; }
+[data-ad="dandy"] .ad__shot[data-shot="0"] .ad__art { background: #a59f8c; }
+[data-ad="dandy"] .ad__shot[data-shot="1"] .ad__art { background: #1fb6c9; }
+[data-ad="dandy"] .ad__shot[data-shot="2"] .ad__art { background: #5fd4e0; }
 [data-ad="dandy"] .ad__plate { background: #e0206e; --plate-tilt: 2deg; }
 [data-ad="dandy"] .ad__line { background: #fff6dd; }
 [data-ad="dandy"] .ad__price { color: #17100a; background: #ffd23a; }
@@ -949,9 +905,9 @@ li:nth-child(even) .answer--idle .answer__num { background: var(--b); }
 .ad__speedlines { animation: ad-ring 0.2s steps(2) infinite; }
 
 /* Glo-Maid: the scuffs, the mop, the shine. */
-[data-ad="glo"][data-beat="0"] .ad__art { background: #5e584e; }
-[data-ad="glo"][data-beat="1"] .ad__art { background: #7f2ea0; }
-[data-ad="glo"][data-beat="2"] .ad__art { background: #a5249b; }
+[data-ad="glo"] .ad__shot[data-shot="0"] .ad__art { background: #5e584e; }
+[data-ad="glo"] .ad__shot[data-shot="1"] .ad__art { background: #7f2ea0; }
+[data-ad="glo"] .ad__shot[data-shot="2"] .ad__art { background: #a5249b; }
 [data-ad="glo"] .ad__plate { background: #00867f; }
 [data-ad="glo"] .ad__line { background: #fff6dd; }
 [data-ad="glo"] .ad__price { color: #17100a; background: #ffd23a; }

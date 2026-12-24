@@ -1,6 +1,8 @@
 /* A dim living room, framed tight: one shelf, one wall, and what's on the set. */
 .room {
-  --tv-width: min(94vw, max(640px, calc((100dvh - clamp(110px, 25vh, 220px)) * 1.46)), 1240px);
+  /* Framed as if from the sofa: the set fills the view and its top just leaves the frame. */
+  /* The set, stepped back a little so the window onto Mars shows round it. */
+  --tv-width: min(90vw, max(640px, calc((100dvh - var(--shelf) - 14vh) * 1.42)), 1400px);
   /* The space either side of the set, which the two props live in. */
   --side: calc((100vw - var(--tv-width)) / 2);
   --shelf: clamp(44px, 8.5vh, 82px);
@@ -45,22 +47,9 @@
   transition: --glow 0.18s, opacity 0.9s ease-out;
 }
 
+/* The set's light is steady: it changes with the picture, not on a loop of its own. */
 .room--on .room__spill {
   opacity: 0.9;
-  animation: set-glow 4.6s linear infinite;
-}
-
-/* TV light never sits still: it jumps with the picture. */
-@keyframes set-glow {
-  0%, 100% { opacity: 0.9; }
-  9% { opacity: 0.74; }
-  14% { opacity: 0.95; }
-  31% { opacity: 0.82; }
-  38% { opacity: 1; }
-  52% { opacity: 0.78; }
-  60% { opacity: 0.92; }
-  78% { opacity: 0.7; }
-  86% { opacity: 0.96; }
 }
 
 /* Static is white, so the room flashes pale every time the channel changes. */
@@ -93,34 +82,6 @@
 
 .room--on .tv__light {
   opacity: 1;
-  animation: halo-flicker 3.7s linear infinite;
-}
-
-@keyframes halo-flicker {
-  0%, 100% { opacity: 1; }
-  17% { opacity: 0.8; }
-  23% { opacity: 1; }
-  47% { opacity: 0.86; }
-  71% { opacity: 0.74; }
-  79% { opacity: 1; }
-}
-
-/* The whole room answers: light surges for a right answer, and the set takes a thump for a wrong one. */
-.room[data-lamp="right"] .room__spill,
-.room[data-lamp="wrong"] .room__spill { opacity: 1; animation: none; }
-
-.room[data-lamp="right"] .tv__light { animation: halo-surge 0.7s ease-out; }
-
-@keyframes halo-surge {
-  0% { transform: scale(1.06); filter: brightness(1.6); }
-}
-
-.room[data-lamp="wrong"] .cabinet { animation: set-thump 0.26s ease-out; }
-
-@keyframes set-thump {
-  20% { transform: translate(-2px, 2px) rotate(-0.16deg); }
-  55% { transform: translate(2px, 0) rotate(0.12deg); }
-  80% { transform: translate(-1px, 0); }
 }
 
 /* A polished walnut shelf: the picture pours across it. */
@@ -210,24 +171,18 @@
 .room--off .cabinet { background-color: #3a1f0d; box-shadow: inset 0 0 0 2cqw rgb(0 0 0 / 0.66), 0 34px 54px -18px rgb(0 0 0 / 0.7); }
 .room--on .cabinet::before { filter: brightness(0.82); }
 
-/* ---------- The alarm clock ---------- */
+/* ---------- The alarm clock ----------
+   A 1968 flip clock: a glossy tangerine capsule of moulded plastic, a chrome-ringed
+   window of smoked acrylic, and real cards that fall behind it. */
 .alarm {
   position: absolute;
-  left: calc(var(--side) / 2);
+  left: max(calc(var(--side) / 2), 70px);
   bottom: calc(var(--shelf) - 2px);
   z-index: 2;
-  width: min(calc(var(--side) - 30px), 230px);
+  /* The props sit at the edges of your view, partly out of frame, as they would from the sofa. */
+  width: min(30vh, 240px);
   transform: translateX(-50%);
   container-type: inline-size;
-}
-
-/* Facing the set, the clock catches its light. */
-.room--on .alarm__body {
-  box-shadow:
-    inset -1.6cqw 0 2.6cqw -0.4cqw color-mix(in srgb, var(--glow) 92%, transparent),
-    inset 0 1px 0 rgb(255 220 180 / 0.36),
-    inset 0 -2px 3px rgb(0 0 0 / 0.6),
-    0 10px 18px rgb(0 0 0 / 0.6);
 }
 
 .alarm__glow {
@@ -237,72 +192,107 @@
   top: -65%;
   bottom: -50%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 190 110 / 0.2), transparent);
+  background: radial-gradient(closest-side, rgb(255 150 70 / 0.16), transparent);
   pointer-events: none;
 }
 
+/* The shell: curved plastic, so the light wraps it: a hot highlight along the top,
+   a soft one down the left, and deep orange where it turns away underneath. */
 .alarm__body {
   position: relative;
-  padding: 6cqw 5.5cqw 4.5cqw;
-  border-radius: 9cqw 9cqw 4cqw 4cqw;
-  background-color: #3e2210;
-  background-image:
-    linear-gradient(170deg, rgb(255 210 160 / 0.2), transparent 40%, rgb(0 0 0 / 0.45)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200' preserveAspectRatio='none'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .18' numOctaves='3' seed='14'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .02 0 0 0 0 .005 2.4 0 0 0 -.95'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  background-size: 100% 100%;
+  padding: 7cqw 6.5cqw 5cqw;
+  border-radius: 16cqw / 20cqw;
+  background:
+    radial-gradient(70% 30% at 42% 6%, rgb(255 246 226 / 0.85), rgb(255 220 180 / 0.2) 55%, transparent 75%),
+    radial-gradient(30% 70% at 4% 50%, rgb(255 220 180 / 0.35), transparent 70%),
+    radial-gradient(120% 90% at 50% 120%, rgb(90 20 0 / 0.65), transparent 60%),
+    linear-gradient(#f27a2a, #d9561a 55%, #a7380c);
   box-shadow:
-    inset 0 1px 0 rgb(255 220 180 / 0.36),
-    inset 0 -2px 3px rgb(0 0 0 / 0.6),
-    0 10px 18px rgb(0 0 0 / 0.6);
+    inset 0 0.8cqw 0.6cqw -0.3cqw rgb(255 250 240 / 0.7),
+    inset 0 -1.6cqw 2cqw rgb(60 12 0 / 0.55),
+    0 2cqw 3cqw -1cqw rgb(0 0 0 / 0.7),
+    0 0.6cqw 0.8cqw rgb(0 0 0 / 0.45);
 }
 
-/* The snooze bar along the top. */
+/* Facing the set, the clock catches its light on the right. */
+.room--on .alarm__body {
+  box-shadow:
+    inset -2.4cqw 0 3cqw -0.8cqw color-mix(in srgb, var(--glow) 80%, transparent),
+    inset 0 0.8cqw 0.6cqw -0.3cqw rgb(255 250 240 / 0.7),
+    inset 0 -1.6cqw 2cqw rgb(60 12 0 / 0.55),
+    0 2cqw 3cqw -1cqw rgb(0 0 0 / 0.7),
+    0 0.6cqw 0.8cqw rgb(0 0 0 / 0.45);
+}
+
+/* The snooze bar: a chrome rocker along the top. */
 .alarm__snooze {
   position: absolute;
-  left: 24%;
-  right: 24%;
-  top: -3.4cqw;
-  height: 4cqw;
-  border-radius: 2cqw 2cqw 0 0;
-  background: linear-gradient(#b9b5a9, #6d695f);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
+  left: 28%;
+  right: 28%;
+  top: -2.6cqw;
+  height: 3.4cqw;
+  border-radius: 1.7cqw 1.7cqw 0.4cqw 0.4cqw;
+  background: linear-gradient(#fdfcf8, #b9b6ad 40%, #6d6a62 60%, #c9c6bd);
+  box-shadow: 0 0.4cqw 0.4cqw rgb(0 0 0 / 0.35);
 }
 
+/* The window: a chrome ring, then a dark well with the cards standing in it. */
 .alarm__window {
+  position: relative;
   display: flex;
   justify-content: center;
-  gap: 2.6cqw;
-  padding: 2.6cqw 2.4cqw;
-  border-radius: 3cqw;
-  background: linear-gradient(#e9b96a, #c08a3c 30%, #8c5f22);
-  box-shadow: inset 0 3px 7px rgb(0 0 0 / 0.75), 0 1px 0 rgb(255 220 180 / 0.28), 0 0 5cqw rgb(255 180 90 / 0.35);
+  gap: 2.4cqw;
+  padding: 3cqw 2.8cqw;
+  border-radius: 5cqw;
+  background: radial-gradient(100% 120% at 50% 0%, #2a2521, #0b0908 70%);
+  box-shadow:
+    0 0 0 0.8cqw #e6e3da,
+    0 0 0 1.3cqw #7e7a70,
+    0 0 0 1.6cqw rgb(70 20 0 / 0.6),
+    inset 0 1.2cqw 1.6cqw rgb(0 0 0 / 0.9);
+}
+
+/* Smoked acrylic over the cards: a faint tint, and the room reflected across it. */
+.alarm__window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 18%, rgb(255 255 255 / 0.16) 24%, rgb(255 255 255 / 0.04) 33%, transparent 36%),
+    linear-gradient(rgb(255 255 255 / 0.12), transparent 35%),
+    rgb(40 20 10 / 0.12);
+  box-shadow: inset 0 0.3cqw 0 rgb(255 255 255 / 0.18);
 }
 
 .alarm__group {
   display: flex;
-  gap: 0.7cqw;
+  gap: 0.9cqw;
 }
 
 .alarm__group--small {
   align-self: flex-end;
-  --flap-h: 14cqw;
+  --flap-h: 13cqw;
 }
 
 .flap {
-  --h: var(--flap-h, 23cqw);
+  --h: var(--flap-h, 22cqw);
   position: relative;
   display: block;
-  width: calc(var(--h) * 0.62);
+  width: calc(var(--h) * 0.64);
   height: var(--h);
-  border-radius: 1.2cqw;
+  border-radius: 1cqw;
   font-family: var(--font-sans);
-  font-size: calc(var(--h) * 0.82);
+  font-size: calc(var(--h) * 0.8);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: var(--h);
   text-align: center;
-  color: #f5ecd4;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
+  color: #f3ead3;
+  text-shadow: 0 0.1em 0.08em rgb(0 0 0 / 0.45);
+  box-shadow: 0 0.5cqw 0.8cqw rgb(0 0 0 / 0.7);
 }
 
 .flap__half {
@@ -320,30 +310,35 @@
   height: var(--h);
 }
 
+/* Each card is a little curved: lit along its top edge, shadowed toward the split. */
 .flap__half--top {
   top: 0;
-  border-radius: 1.2cqw 1.2cqw 0 0;
-  background: linear-gradient(#34312c, #1b1916);
+  border-radius: 1cqw 1cqw 0 0;
+  background: linear-gradient(#3b3733, #262320 70%, #1a1816);
+  box-shadow: inset 0 0.2cqw 0 rgb(255 255 255 / 0.1);
 }
 
 .flap__half--bottom {
   bottom: 0;
-  border-radius: 0 0 1.2cqw 1.2cqw;
-  background: linear-gradient(#1f1d19, #0f0e0c);
+  border-radius: 0 0 1cqw 1cqw;
+  background: linear-gradient(#141211, #1d1b19 30%, #12100f);
 }
 
 .flap__half--bottom span { bottom: 0; }
 
-/* The hinge between the two halves. */
+/* The split between the cards, and the pins they hinge on. */
 .flap::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(50% - 0.5px);
+  left: -0.4cqw;
+  right: -0.4cqw;
+  top: calc(50% - 0.35cqw);
   z-index: 4;
-  height: 1px;
-  background: rgb(0 0 0 / 0.85);
+  height: 0.7cqw;
+  background:
+    radial-gradient(circle at 0.4cqw 50%, #9a958a 0 0.35cqw, transparent 0.4cqw),
+    radial-gradient(circle at calc(100% - 0.4cqw) 50%, #9a958a 0 0.35cqw, transparent 0.4cqw),
+    linear-gradient(transparent 35%, #050404 35% 65%, transparent 65%);
 }
 
 .flap__falling {
@@ -354,41 +349,43 @@
 
 .flap__half--fall-top {
   transform-origin: 50% 100%;
-  animation: flap-top 0.22s ease-in both;
+  animation: flap-top 0.24s cubic-bezier(0.5, 0, 0.9, 0.6) both;
   backface-visibility: hidden;
 }
 
 .flap__half--fall-bottom {
   transform-origin: 50% 0;
-  animation: flap-bottom 0.18s ease-out 0.2s both;
+  animation: flap-bottom 0.3s cubic-bezier(0.2, 0.6, 0.4, 1.3) 0.22s both;
   backface-visibility: hidden;
 }
 
 @keyframes flap-top {
   from { transform: perspective(200px) rotateX(0); }
-  to { transform: perspective(200px) rotateX(-90deg); filter: brightness(0.5); }
+  to { transform: perspective(200px) rotateX(-90deg); filter: brightness(0.45); }
 }
 
 @keyframes flap-bottom {
-  from { transform: perspective(200px) rotateX(90deg); filter: brightness(0.5); }
+  from { transform: perspective(200px) rotateX(90deg); filter: brightness(1.6); }
   to { transform: perspective(200px) rotateX(0); }
 }
 
+/* The legend, moulded into the plastic below the window. */
 .alarm__plate {
   display: flex;
   align-items: center;
   gap: 4cqw;
-  margin-top: 3cqw;
-  padding-inline: 1.5cqw;
-  font-size: max(8px, 5cqw);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: rgb(245 228 195 / 0.42);
+  margin-top: 3.4cqw;
+  padding-inline: 2cqw;
+  font-size: max(8px, 4.6cqw);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgb(90 26 0 / 0.6);
+  text-shadow: 0 0.2cqw 0 rgb(255 200 150 / 0.45);
 }
 
 .alarm__lit {
-  color: #ffdf9a;
-  text-shadow: 0 0 1.6cqw rgb(255 190 90 / 0.8);
+  color: #fff3d6;
+  text-shadow: 0 0 1.4cqw rgb(255 230 160 / 0.9), 0 0.2cqw 0 rgb(90 26 0 / 0.4);
 }
 
 .alarm__set {
@@ -396,43 +393,56 @@
   align-items: center;
   gap: 1.5cqw;
   margin-left: auto;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 
 .alarm__set i {
-  width: 3.2cqw;
-  height: 3.2cqw;
+  width: 3cqw;
+  height: 3cqw;
   border-radius: 50%;
-  background: #5e130c;
-  box-shadow: inset 0 0 1px #000, 0 0 0 0.5cqw rgb(0 0 0 / 0.5);
+  background: radial-gradient(circle at 35% 30%, #ff8a70, #8a1208 70%);
+  box-shadow: inset 0 0 1px #000, 0 0 0 0.5cqw rgb(60 12 0 / 0.35);
 }
 
+/* It stands on a brushed chrome plinth. */
 .alarm__foot {
   position: absolute;
-  left: 11%;
-  bottom: -1.4cqw;
-  width: 12%;
-  height: 2cqw;
-  border-radius: 0 0 1cqw 1cqw;
-  background: #070503;
+  left: 20%;
+  right: 20%;
+  bottom: -2cqw;
+  width: auto;
+  height: 2.4cqw;
+  border-radius: 0 0 1.2cqw 1.2cqw;
+  background: linear-gradient(#f2efe6, #8c887e 45%, #4a463f);
+  box-shadow: 0 1cqw 1.4cqw rgb(0 0 0 / 0.6);
 }
 
 .alarm__foot--right {
-  left: auto;
-  right: 11%;
+  display: none;
 }
 
 /* ---------- The lava lamp ---------- */
 .lava {
   position: absolute;
-  right: calc(var(--side) / 2);
+  right: max(calc(var(--side) / 2), 40px);
   bottom: calc(var(--shelf) - 5px);
   z-index: 2;
   display: block;
-  width: min(calc(var(--side) - 50px), 32vh, 130px);
+  width: min(36vh, 150px);
   transform: translateX(50%);
   color: #ffd9a6;
   text-decoration: none;
+}
+
+.lava__body {
+  position: relative;
+  display: block;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.65));
+}
+
+/* And the set lights the lamp's metal, on its left. */
+.room--on .lava__body {
+  filter: drop-shadow(-3px 0 5px color-mix(in srgb, var(--glow) 88%, transparent)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.65));
 }
 
 .lava__lamp {
@@ -440,23 +450,22 @@
   display: block;
   width: 100%;
   overflow: visible;
-  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.65));
 }
 
-/* And so does the lamp's metal, on its left. */
-.room--on .lava__lamp {
-  filter: drop-shadow(-3px 0 5px color-mix(in srgb, var(--glow) 88%, transparent)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.65));
+/* The wax simulation, laid exactly over the bottle in the drawing (see LavaLamp.tsx). */
+.lava__wax {
+  position: absolute;
+  left: calc(22 / 120 * 100%);
+  top: calc(72 / 360 * 100%);
+  width: calc(76 / 120 * 100%);
+  height: calc(182 / 360 * 100%);
 }
 
-.lava__blob {
-  animation: lava-rise 15s ease-in-out infinite alternate;
+.lava__bulb {
+  opacity: calc(0.55 + var(--lava-glow, 1) * 0.35);
 }
 
-@keyframes lava-rise {
-  to { transform: translateY(var(--travel)); }
-}
-
-/* The lamp's own light on the wall, breathing slowly. */
+/* The lamp's own light on the wall, swelling with the heat of the wax. */
 .lava__glow {
   position: absolute;
   left: -140%;
@@ -464,20 +473,11 @@
   top: -20%;
   bottom: -24%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 90 60 / 0.34), rgb(230 40 90 / 0.12) 58%, transparent);
+  background: radial-gradient(closest-side, rgb(255 90 60 / 0.38), rgb(230 40 90 / 0.14) 58%, transparent);
   pointer-events: none;
-  animation: lava-breathe 7s ease-in-out infinite alternate;
-  transition: transform 0.4s;
-}
-
-@keyframes lava-breathe {
-  from { opacity: 0.7; }
-  to { opacity: 1; }
-}
-
-.lava:hover .lava__glow,
-.lava:focus-visible .lava__glow {
-  transform: scale(1.24);
+  opacity: calc(0.45 + var(--lava-glow, 1) * 0.5);
+  transform: scale(calc(0.9 + var(--lava-glow, 1) * 0.14));
+  transition: opacity 0.3s, transform 0.3s;
 }
 
 /* The message, lit on the wall by the lamp. */
@@ -511,7 +511,7 @@
   outline: none;
 }
 
-.lava:focus-visible .lava__lamp {
+.lava:focus-visible .lava__body {
   outline: 2px solid #ffd98a;
   outline-offset: 6px;
   border-radius: 8px;
@@ -564,17 +564,385 @@
   animation: none;
 }
 
-[data-quality="low"] .lava__lamp,
-[data-quality="minimal"] .lava__lamp {
+[data-quality="low"] .lava__body,
+[data-quality="minimal"] .lava__body {
   filter: none;
 }
 
-[data-quality="low"] .lava__lamp g[filter],
-[data-quality="minimal"] .lava__lamp g[filter] {
-  filter: none;
+/* The lamp's metal, turned on a lathe: its brushing multiplies into the polished gradient. */
+.lava__brushing {
+  mix-blend-mode: multiply;
+  opacity: 0.55;
 }
 
-[data-quality="minimal"] .lava__blob,
-[data-quality="minimal"] .lava__glow {
-  animation-play-state: paused;
+.lava__set-light {
+  stop-color: var(--glow, #fff);
+}
+
+.room--off .lava__set-light {
+  stop-color: transparent;
+}
+
+/* ---------- The light switch ----------
+   A cream bakelite plate on the wall by the clock, with a real toggle. */
+.switch {
+  position: absolute;
+  left: calc(var(--side) / 2);
+  bottom: calc(var(--shelf) + 16vh);
+  z-index: 2;
+  width: 30px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  transform: translateX(-50%);
+  cursor: pointer;
+  background:
+    radial-gradient(circle at 50% 9%, #8f8778 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 50% 91%, #8f8778 0 1.6px, transparent 2.2px),
+    linear-gradient(160deg, #f6eedb, #d9cfb6 60%, #b9ad90);
+  box-shadow: inset 0 1px 0 #fffaf0, inset 0 -1px 2px rgb(0 0 0 / 0.25), 2px 4px 8px rgb(0 0 0 / 0.55);
+}
+
+/* The toggle, in its slot: up is on. */
+.switch::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 18px;
+  margin: -9px -4px;
+  border-radius: 3px;
+  background: #3a3226;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.7);
+}
+
+.switch__lever {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 11px;
+  margin-left: -4px;
+  border-radius: 2px;
+  background: linear-gradient(#fffdf6, #d6ccb2);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+  transform: translateY(-10px);
+  transition: transform 0.08s;
+}
+
+.switch[aria-pressed="false"] .switch__lever {
+  transform: translateY(-1px);
+  background: linear-gradient(#d6ccb2, #fffdf6);
+}
+
+.switch:focus-visible {
+  outline: 2px solid #ffd98a;
+  outline-offset: 4px;
+}
+
+@media (max-aspect-ratio: 10/7), (max-height: 520px) {
+  .switch { display: none; }
+}
+
+/* ---------- Lights off ----------
+   The set is the only light in the room: the lamp and the clock stop glowing, the
+   walls fall dark except where the picture reaches them, and the lamp rests. */
+[data-lights="off"] .wall {
+  background-color: #080504;
+  background-image:
+    radial-gradient(90% 90% at 50% 52%, transparent 22%, rgb(2 1 1 / 0.94)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='900' preserveAspectRatio='none'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .0016' numOctaves='3' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 .34 0 0 0 0 .2 0 0 0 0 .1 .62 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: auto, 100% 100%;
+}
+
+[data-lights="off"] .shelf {
+  background-image:
+    radial-gradient(calc(var(--tv-width) * 0.56) 165% at 50% 0%, color-mix(in srgb, var(--glow) 80%, transparent), color-mix(in srgb, var(--glow) 32%, transparent) 56%, transparent),
+    linear-gradient(transparent 34%, rgb(0 0 0 / 0.75));
+  background-color: #140a05;
+}
+
+[data-lights="off"] .lava__glow,
+[data-lights="off"] .alarm__glow,
+[data-lights="off"] .lava__note {
+  display: none;
+}
+
+/* The lamp, switched off: cold wax in dark liquid. */
+[data-lights="off"] .lava__wax { filter: brightness(0.28) saturate(0.5); }
+[data-lights="off"] .lava__bulb { opacity: 0.05; }
+
+/* The props are lit only from the set now. */
+[data-lights="off"] .alarm__body,
+[data-lights="off"] .lava__body { filter: brightness(0.5); }
+
+[data-lights="off"] .switch { filter: brightness(0.45); }
+
+/* ---------- The answer, lighting the room ----------
+   Amber for the drum roll, green for right, red for wrong: three lights painted once,
+   that only fade in and out, so the room never has to be redrawn mid-moment. */
+.room__tint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--shelf) - 10vh);
+  width: calc(var(--tv-width) * 1.75);
+  height: calc(var(--tv-width) * 1.16);
+  margin-left: calc(var(--tv-width) * -0.875);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+  transition: opacity 0.45s ease-out;
+}
+
+.room__tint--armed { background: radial-gradient(closest-side, rgb(255 200 110 / 0.5) 40%, rgb(255 200 110 / 0.2) 66%, transparent); }
+.room__tint--right { background: radial-gradient(closest-side, rgb(95 224 107 / 0.62) 40%, rgb(95 224 107 / 0.24) 66%, transparent); }
+.room__tint--wrong { background: radial-gradient(closest-side, rgb(239 58 42 / 0.6) 40%, rgb(239 58 42 / 0.22) 66%, transparent); }
+
+.room--on[data-stage="locked"] .room__tint--armed { opacity: 1; transition-duration: 0.25s; }
+.room--on[data-stage="verdict"][data-lamp="right"] .room__tint--right { opacity: 1; transition-duration: 0.12s; }
+.room--on[data-stage="verdict"][data-lamp="wrong"] .room__tint--wrong { opacity: 1; transition-duration: 0.12s; }
+
+/* ---------- Depth ----------
+   Leaning in your seat: the set turns a degree or two toward you, the wall behind
+   it slides the other way, and the props at the edges move most, being nearest. */
+/* With a graphics card. Without one, turning a layer that holds a live picture costs a full
+   redraw every frame, so the set stays square and only the room moves. */
+[data-quality="high"] .tv {
+  transform: perspective(2400px) rotateY(calc(var(--look-x, 0) * 1.4deg)) rotateX(calc(var(--look-y, 0) * -1deg));
+  transform-origin: 50% 60%;
+}
+
+[data-quality="high"] .wall,
+[data-quality="high"] .room__boards {
+  transform: translate(calc(var(--look-x, 0) * -10px), calc(var(--look-y, 0) * -6px)) scale(1.03);
+}
+
+[data-quality="high"] .alarm,
+[data-quality="high"] .lava,
+[data-quality="high"] .switch {
+  translate: calc(var(--look-x, 0) * 14px) calc(var(--look-y, 0) * 6px);
+}
+
+/* ---------- The habitat ----------
+   We're watching from a habitat on Mars: rose-tinted metal panels, riveted at the
+   seams, like the rooms of The Last Dev Team on Mars, lit low for the evening's viewing. */
+.wall {
+  background-color: #3a2a28;
+  background-image:
+    radial-gradient(90% 90% at 50% 52%, transparent 30%, rgb(6 3 3 / 0.85)),
+    radial-gradient(circle, rgb(255 230 215 / 0.22) 0 1.4px, transparent 1.8px),
+    linear-gradient(90deg, rgb(0 0 0 / 0.45) 0 2px, rgb(255 225 210 / 0.07) 2px 4px, transparent 4px),
+    linear-gradient(rgb(0 0 0 / 0.4) 0 2px, rgb(255 225 210 / 0.06) 2px 4px, transparent 4px),
+    linear-gradient(180deg, #6a4a46, #4a302e 60%, #2a1a18);
+  background-size: 100% 100%, 180px 24px, 180px 100%, 100% 42%, 100% 100%;
+  background-position: 0 0, 8px 6px, 0 0, 0 30%, 0 0;
+}
+
+.room__boards {
+  display: none;
+}
+
+[data-lights="off"] .wall {
+  background-color: #160e0d;
+  background-image:
+    radial-gradient(90% 90% at 50% 52%, transparent 20%, rgb(2 1 1 / 0.94)),
+    linear-gradient(90deg, rgb(0 0 0 / 0.5) 0 2px, transparent 2px),
+    linear-gradient(180deg, #2a1c1a, #160e0d);
+  background-size: 100% 100%, 180px 100%, 100% 100%;
+}
+
+/* The panoramic window across the back wall: the colony's launch field at night. */
+.panorama {
+  position: absolute;
+  left: 2.5vw;
+  right: 2.5vw;
+  top: 4vh;
+  height: 60vh;
+  z-index: 0;
+  border-radius: 3vh;
+}
+
+.panorama__view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #0a0820 0%, #1e1440 35%, #4a2a58 58%, #9a5a6a 72%, #3a1a18 76%);
+}
+
+.panorama__life {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* A heavy frame, rose metal like the walls, riveted all round. */
+.panorama__frame {
+  position: absolute;
+  inset: -1.4vh;
+  border-radius: 4vh;
+  pointer-events: none;
+  border: 1.6vh solid #8a625a;
+  box-shadow:
+    inset 0 0 0 0.3vh #c9a49a,
+    inset 0 0 2.4vh rgb(0 0 0 / 0.6),
+    0 0 0 0.25vh #3a2422,
+    0 1.6vh 3vh rgb(0 0 0 / 0.5);
+  background:
+    radial-gradient(circle, #e6cfc6 0 0.28vh, transparent 0.36vh) 0 0 / 6vh 1.6vh repeat-x,
+    radial-gradient(circle, #e6cfc6 0 0.28vh, transparent 0.36vh) 0 100% / 6vh 1.6vh repeat-x;
+}
+
+.panorama__mullion {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.2vh;
+  background: linear-gradient(90deg, #5a3c36, #b08a80 40%, #6a4a44);
+  box-shadow: 0 0 1.2vh rgb(0 0 0 / 0.5);
+}
+
+.panorama__mullion--left { left: 24%; }
+.panorama__mullion--right { right: 24%; }
+
+/* The glass: the room's own light faintly on it. */
+.panorama__glass {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, rgb(255 255 255 / 0.1), transparent 30%, transparent 70%, rgb(255 255 255 / 0.05));
+}
+
+/* With the lights off, Mars is the brightest thing in the room after the set. */
+[data-lights="off"] .panorama__frame { border-color: #3a2624; }
+
+@media (max-aspect-ratio: 10/7), (max-height: 520px) {
+  .panorama { display: none; }
+}
+
+/* The view at rest (any set). */
+.mars__star { fill: #fff4e6; }
+.mars__rover { transform: translate(300px, 330px); }
+.mars__meteor { stroke: #fff6e8; stroke-width: 1.4; stroke-linecap: round; opacity: 0; }
+
+/* The comms dish, bottom left, turning to follow the pointer. */
+.panorama__dish {
+  position: absolute;
+  left: 2.2%;
+  bottom: 19%;
+  width: 6vh;
+  height: 12vh;
+}
+.panorama__mast { position: absolute; left: 0; bottom: 0; width: 100%; height: 7.5vh; }
+.panorama__dish-head {
+  position: absolute;
+  left: 0;
+  bottom: 5vh;
+  width: 100%;
+  aspect-ratio: 1;
+  transform: rotate(var(--aim, -25deg));
+  transform-origin: 50% 75%;
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.panorama__dish-head svg { display: block; width: 100%; height: 100%; }
+
+/* The supply rocket: a column the height of the window, so it can fly out of the top of it. */
+.panorama__rocket {
+  position: absolute;
+  left: 6%;
+  top: 0;
+  bottom: 12%;
+  width: 11vh;
+  padding: 0;
+  border: 0;
+  background: none;
+  /* Clipped only at the top of the window, so the smoke can billow out sideways. */
+  clip-path: inset(0 -30vh -5vh -30vh round 3vh 3vh 0 0);
+  pointer-events: none;
+}
+.panorama__pad,
+.panorama__ship { position: absolute; bottom: 0; pointer-events: auto; cursor: pointer; }
+.panorama__pad { left: 0; width: 100%; height: 20vh; }
+.panorama__ship {
+  left: 58%;
+  bottom: 1.1vh;
+  width: 4.5vh;
+  height: 15vh;
+  margin-left: -2.25vh;
+  transition: filter 0.2s;
+}
+.panorama__rocket--ready:hover .panorama__ship,
+.panorama__rocket:focus-visible .panorama__ship { filter: drop-shadow(0 0 0.8vh rgb(255 190 120 / 0.8)); }
+.panorama__rocket:focus-visible { outline: 2px solid #ffd9a0; outline-offset: -2px; }
+.panorama__rocket:disabled .panorama__pad,
+.panorama__rocket:disabled .panorama__ship { cursor: default; }
+.panorama__flame { opacity: 0; transform-origin: 50% 78%; }
+.panorama__rocket--launching .panorama__ship { animation: rocket-launch 4.2s cubic-bezier(0.5, 0, 0.9, 0.6) forwards; }
+.panorama__rocket--launching .panorama__flame { opacity: 1; animation: rocket-flame 0.08s linear infinite alternate; }
+.panorama__rocket--away .panorama__ship { opacity: 0; }
+.panorama__rocket--rolling-out .panorama__ship { animation: rocket-roll-out 1.4s ease-out; }
+.panorama__smoke { position: absolute; left: 58%; bottom: 0.5vh; width: 0; height: 0; }
+.panorama__smoke i {
+  position: absolute;
+  left: -2vh;
+  top: -3vh;
+  width: 4vh;
+  height: 4vh;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(230 200 190 / 0.8), rgb(200 160 150 / 0) 70%);
+  opacity: 0;
+}
+.panorama__rocket--launching .panorama__smoke i { animation: rocket-smoke 3.2s ease-out forwards; }
+.panorama__rocket--launching .panorama__smoke i:nth-child(2) { animation-delay: 0.25s; --drift: -1; }
+.panorama__rocket--launching .panorama__smoke i:nth-child(3) { animation-delay: 0.5s; --drift: 1.4; }
+.panorama__rocket--launching .panorama__smoke i:nth-child(4) { animation-delay: 0.8s; --drift: -1.6; }
+
+@keyframes rocket-launch {
+  0% { transform: translate(0, 0); }
+  6% { transform: translate(0.1vh, 0.2vh); }
+  10% { transform: translate(-0.1vh, 0); }
+  14% { transform: translate(0.1vh, -0.3vh); }
+  100% { transform: translate(0, -70vh); }
+}
+@keyframes rocket-flame { from { transform: scaleY(0.85); } to { transform: scaleY(1.25); } }
+@keyframes rocket-smoke {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--drift, 1) * 3vh), -1vh) scale(2.6); }
+}
+@keyframes rocket-roll-out {
+  from { opacity: 0; transform: translateY(2vh); }
+  to { opacity: 1; transform: none; }
+}
+
+/* With a graphics card, the view comes alive. */
+[data-quality="high"] .mars__star--twinkle { animation: mars-twinkle 3.2s ease-in-out infinite alternate; }
+[data-quality="high"] .mars__rover { animation: mars-rover 60s linear infinite; }
+[data-quality="high"] .mars__meteor { animation: mars-meteor 11s ease-in infinite; }
+[data-quality="high"] .mars__beacon { animation: mars-beacon 2.2s steps(1) infinite; }
+[data-quality="high"] .mars__beacon--dish { animation-delay: 1.1s; }
+
+@keyframes mars-twinkle { from { opacity: 0.2; } to { opacity: 1; } }
+@keyframes mars-beacon { 0% { opacity: 1; } 15% { opacity: 0.15; } }
+@keyframes mars-rover {
+  from { transform: translate(-40px, 330px); }
+  to { transform: translate(1040px, 330px); }
+}
+@keyframes mars-meteor {
+  0%, 88% { opacity: 0; transform: translate(720px, 20px); }
+  89% { opacity: 0.9; transform: translate(720px, 20px); }
+  96% { opacity: 0; transform: translate(560px, 70px); }
+  100% { opacity: 0; transform: translate(560px, 70px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panorama * { animation: none !important; }
+  /* The rocket simply goes, without the flight. */
+  .panorama__rocket--launching .panorama__ship,
+  .panorama__rocket--away .panorama__ship { opacity: 0; transition: opacity 0.8s; }
 }

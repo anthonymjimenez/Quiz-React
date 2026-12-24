@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { sfx, soundStore } from "../audio/sfx";
 import { ChannelDial } from "./ChannelDial";
+import { Broadcast } from "../broadcast/Broadcast";
+import type { Scene } from "../broadcast/paint";
 import { useAdaptiveQuality } from "./quality";
 import { prefersReducedMotion } from "./reducedMotion";
-import { AlarmClock, LavaLamp } from "./Room";
+import { LavaLamp } from "./LavaLamp";
+import { lights } from "./lights";
+import { MarsWindow } from "./MarsWindow";
+import { AlarmClock } from "./Room";
 import { ScoreCounter } from "./ScoreCounter";
-import { Static } from "./Static";
 import { TimeMeter } from "./TimeMeter";
 
 export type Lamp = "right" | "wrong" | null;
@@ -27,57 +31,13 @@ interface TelevisionProps {
   clockLive: boolean;
   score: number;
   lamp: Lamp;
+  /** Where the current answer is: being asked, locked in, or judged. */
+  stage: "asking" | "locked" | "verdict";
   apron: ReactNode;
+  /** What's on the air: drawn by the studio camera and shown through the receiver. */
+  scene: Scene;
+  /** The on-air controls: invisible buttons over the picture, for pointer, keyboard and screen readers. */
   children: ReactNode;
-}
-
-/** High, because the soft-light blend only lets it touch the midtones of the picture. */
-const RASTER_DEPTH = 0.42;
-
-/** A small tile of film grain, generated once so there's no image to download. */
-function useGrain(ref: React.RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 160;
-    const ctx = canvas.getContext("2d");
-    if (!ctx || !ref.current) return;
-    const image = ctx.createImageData(160, 160);
-    for (let i = 0; i < image.data.length; i += 4) {
-      const value = Math.random() * 255;
-      image.data[i] = image.data[i + 1] = image.data[i + 2] = value;
-      image.data[i + 3] = 255;
-    }
-    ctx.putImageData(image, 0, 0);
-    ref.current.style.setProperty("--grain", `url(${canvas.toDataURL()})`);
-  }, [ref]);
-}
-
-/**
- * The raster: a soft beam profile, drawn once for this screen's exact device
- * pixels. It's blended so it fades out in bright areas, where a real tube's beam
- * blooms and fills the gaps. Plain stripes look like fabric, and shimmer at
- * fractional sizes.
- */
-function useRaster(ref: React.RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const ratio = window.devicePixelRatio || 1;
-    const period = ratio >= 2 ? 4 : 3;
-    const canvas = document.createElement("canvas");
-    canvas.width = 1;
-    canvas.height = period;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const image = ctx.createImageData(1, period);
-    for (let y = 0; y < period; y++) {
-      const beam = Math.sin((Math.PI * (y + 0.5)) / period);
-      image.data[y * 4 + 3] = Math.round(255 * RASTER_DEPTH * beam * beam);
-    }
-    ctx.putImageData(image, 0, 0);
-    element.style.setProperty("--raster", `url(${canvas.toDataURL()})`);
-    element.style.setProperty("--raster-size", `${1 / ratio}px ${period / ratio}px`);
-  }, [ref]);
 }
 
 /** The reflections in the glass shift very slightly as you move, as they would. */
@@ -93,6 +53,10 @@ function useGlassParallax(ref: React.RefObject<HTMLDivElement | null>) {
       current.y += (target.y - current.y) * 0.07;
       element.style.setProperty("--glass-x", `${current.x.toFixed(2)}px`);
       element.style.setProperty("--glass-y", `${current.y.toFixed(2)}px`);
+      // The whole room, at its depths: you lean, and the set turns very slightly toward you.
+      const room = element.closest<HTMLElement>(".room");
+      room?.style.setProperty("--look-x", (current.x / -11).toFixed(3));
+      room?.style.setProperty("--look-y", (current.y / -7).toFixed(3));
       const settled = Math.abs(target.x - current.x) + Math.abs(target.y - current.y) < 0.05;
       frame = settled ? 0 : requestAnimationFrame(tick);
     };
@@ -121,41 +85,24 @@ function PictureKnob({ label, value, min, max, onChange }: { label: string; valu
   );
 }
 
-type Glitch = "tear" | "band" | "ghost" | "roll";
-
-/**
- * An analog signal is never perfect. Every few seconds it stumbles: a sync tear,
- * a band of snow, a ghost of the picture. A full vertical roll only happens when
- * you're not in the middle of answering.
- */
-function useSignalLife(ref: React.RefObject<HTMLDivElement | null>, on: boolean, settled: boolean) {
-  const canRoll = useRef(settled);
-  canRoll.current = settled;
-
-  useEffect(() => {
-    const tube = ref.current;
-    if (!tube || !on || prefersReducedMotion()) return;
-    let timer = 0;
-    const durations: Record<Glitch, number> = { tear: 240, band: 300, ghost: 520, roll: 620 };
-
-    const next = () => {
-      timer = window.setTimeout(() => {
-        const kinds: Glitch[] = canRoll.current ? ["tear", "band", "ghost", "roll"] : ["tear", "band", "ghost"];
-        const kind = kinds[Math.floor(Math.random() * kinds.length)] ?? "band";
-        tube.style.setProperty("--band-y", `${Math.round(8 + Math.random() * 76)}%`);
-        tube.style.setProperty("--band-h", `${Math.round(3 + Math.random() * 9)}%`);
-        tube.dataset.glitch = kind;
-        sfx.crackle();
-        window.setTimeout(() => delete tube.dataset.glitch, durations[kind]);
-        next();
-      }, 2400 + Math.random() * 4200);
-    };
-    next();
-    return () => {
-      window.clearTimeout(timer);
-      delete tube.dataset.glitch;
-    };
-  }, [ref, on]);
+/** The wall switch for the room lights. Off, the set is the only light in the room, which is also cheaper to draw. */
+function LightSwitch() {
+  const on = useSyncExternalStore(lights.subscribe, lights.get);
+  return (
+    <button
+      type="button"
+      className="switch"
+      aria-pressed={on}
+      aria-label="Room lights"
+      title={on ? "Turn the lights off" : "Turn the lights on"}
+      onClick={() => {
+        sfx.lightSwitch();
+        lights.toggle();
+      }}
+    >
+      <span className="switch__lever" />
+    </button>
+  );
 }
 
 function Screw({ turn }: { turn: number }) {
@@ -185,15 +132,14 @@ export function Television({
   clockLive,
   score,
   lamp,
+  stage,
   apron,
+  scene,
   children,
 }: TelevisionProps) {
   const tube = useRef<HTMLDivElement>(null);
   useAdaptiveQuality();
-  useGrain(tube);
-  useRaster(tube);
   useGlassParallax(tube);
-  useSignalLife(tube, power, dialLocked === false);
   const sound = useSyncExternalStore(soundStore.subscribe, soundStore.get);
   // The dot only lingers if the set has actually been on.
   const wasOn = useRef(power);
@@ -205,12 +151,18 @@ export function Television({
     <div
       className={`room${power ? " room--on" : " room--off"}`}
       data-lamp={lamp ?? "none"}
+      data-stage={stage}
       style={{ "--glow": glow } as React.CSSProperties}
     >
       <div className="wall" aria-hidden="true" />
       <div className="room__spill" aria-hidden="true" />
+      <div className="room__tint room__tint--armed" aria-hidden="true" />
+      <div className="room__tint room__tint--right" aria-hidden="true" />
+      <div className="room__tint room__tint--wrong" aria-hidden="true" />
       <div className="room__boards" aria-hidden="true" />
       <div className="shelf" aria-hidden="true" />
+      <MarsWindow />
+      <LightSwitch />
       <AlarmClock />
       <LavaLamp />
 
@@ -230,23 +182,15 @@ export function Television({
         <div className="tv__light" aria-hidden="true" />
         <div className="cabinet">
           <div className="bezel">
-            <div ref={tube} className={`tube${power ? " tube--on" : ""}${wasOn.current ? " tube--was-on" : ""}`}>
-              <div
-                className="signal"
-                style={color === 100 && tint === 0 ? undefined : { filter: `saturate(${color}%) hue-rotate(${tint}deg)` }}
-              >
-                <div className="picture" inert={!power}>
-                  {children}
-                </div>
-                <Static active={power && (tuning || snow)} faint={power && weak} />
+            <div
+              ref={tube}
+              className={`tube${power ? " tube--on" : ""}${wasOn.current ? " tube--was-on" : ""}`}
+            >
+              <Broadcast scene={scene} power={power} tuning={tuning} snow={snow} weak={weak} color={color} tint={tint} quiet={dialLocked || stage !== "asking"} />
+              <div className="picture" inert={!power}>
+                {children}
               </div>
               {!power && <button type="button" className="tube__switch" tabIndex={-1} aria-hidden="true" onClick={onTogglePower} />}
-              <div className="tube__scan" aria-hidden="true" />
-              <div className="tube__grain" aria-hidden="true" />
-              <div className="tube__band" aria-hidden="true" />
-              <div className="tube__flicker" aria-hidden="true" />
-              <div className="tube__hum" aria-hidden="true" />
-              <div className="tube__edge" aria-hidden="true" />
               <div className="tube__glass" aria-hidden="true" />
             </div>
           </div>
@@ -265,7 +209,7 @@ export function Television({
                 <i>O</i>
                 <i>R</i>
               </span>
-              <small>Who Knew Solid State · Model 68</small>
+              <small>Sol Brand Solid State · Model 68</small>
             </p>
 
             <ChannelDial value={dial} disabled={dialLocked} onChange={onDial} />

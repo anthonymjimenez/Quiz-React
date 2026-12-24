@@ -4,14 +4,74 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1a1c19" />
-    <meta name="description" content="Who Knew?! A 1968 quiz show on a working color TV, built entirely in code by Anthony Jimenez, developer and designer." />
+    <meta name="description" content="Four questions. One alien rival. Tune in to Channel 4 at Ares Station and meet the crew of The Last Dev Team on Mars." />
+    <meta property="og:title" content="Pimm’s Quiz · Live from Mars" />
+    <meta property="og:description" content="Join Pimm and Wick for four rounds of space trivia on a working 1968 TV at Ares Station." />
+    <meta property="og:image" content="https://yesnote.netlify.app/mars/mars-wide.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:type" content="website" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.json" />
-    <style>html { background: #0c0806; }</style>
-    <title>Who Knew?! A quiz show in full color</title>
+    <style>
+      html { background: #0c0806; }
+      /* Please stand by: the station's card, shown while the set and the room are built.
+         Plain CSS in the page itself, so it's up before anything else has loaded. */
+      #standby {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(60% 55% at 50% 48%, #2a1e16, #0c0806 75%);
+        transition: opacity 0.6s ease-out;
+      }
+      #standby.gone { opacity: 0; pointer-events: none; }
+      #standby .card {
+        position: relative;
+        width: min(70vw, 88vh, 460px);
+        aspect-ratio: 4 / 3;
+        border-radius: 8% / 10%;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background: radial-gradient(75% 75% at 50% 45%, #3b3a33, #1b1a17 80%);
+        box-shadow: 0 0 0 6px #0b0a08, 0 0 60px rgb(190 170 130 / 0.12), inset 0 0 40px rgb(0 0 0 / 0.8);
+        color: #e9e1cc;
+        font-family: Georgia, "Times New Roman", serif;
+        text-align: center;
+      }
+      /* The test card's circle and cross. */
+      #standby .card::before {
+        content: "";
+        position: absolute;
+        width: 62%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        border: 2px solid rgb(233 225 204 / 0.22);
+        background:
+          linear-gradient(rgb(233 225 204 / 0.16), rgb(233 225 204 / 0.16)) center / 100% 2px no-repeat,
+          linear-gradient(rgb(233 225 204 / 0.16), rgb(233 225 204 / 0.16)) center / 2px 100% no-repeat;
+      }
+      #standby .words { position: relative; display: grid; gap: 0.5em; }
+      #standby .station { font: 600 clamp(9px, 1.6vw, 12px) / 1 system-ui, sans-serif; letter-spacing: 0.3em; opacity: 0.7; }
+      #standby .please { font-size: clamp(22px, 4.4vw, 38px); font-style: italic; font-weight: 700; letter-spacing: -0.01em; }
+      #standby .on { justify-self: center; width: 7px; height: 7px; border-radius: 50%; background: #ff7a3c; box-shadow: 0 0 10px #ff7a3c; animation: standby 1.6s ease-in-out infinite alternate; }
+      @keyframes standby { from { opacity: 0.25; } }
+      @media (prefers-reduced-motion: reduce) { #standby .on { animation: none; } }
+    </style>
+    <title>Pimm’s Quiz · Live from Mars, in full color</title>
   </head>
   <body>
     <noscript>The show needs JavaScript to go on.</noscript>
+    <div id="standby" role="status" aria-label="Loading">
+      <div class="card">
+        <div class="words">
+          <span class="station">KMRS · CHANNEL 4</span>
+          <span class="please">Please stand by</span>
+          <span class="on"></span>
+        </div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

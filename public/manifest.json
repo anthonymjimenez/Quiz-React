@@ -1,6 +1,6 @@
 {
-  "short_name": "Who Knew?!",
-  "name": "Who Knew?! Live trivia game show",
+  "short_name": "Pimm’s Quiz",
+  "name": "Pimm’s Quiz: live from Mars",
   "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }],
   "start_url": ".",
   "display": "standalone",

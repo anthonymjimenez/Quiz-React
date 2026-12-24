@@ -1,36 +1,34 @@
-import { portfolio } from "../content/portfolio";
 import { shuffle } from "./shuffle";
 import type { Look, Question } from "./types";
 
-export const episodeTitle = "Who Really Invented That?";
+export const episodeTitle = "Live from Mars!";
 
+/** Each round's colours, from the palette of The Last Dev Team on Mars. */
 const looks: Record<string, Look> = {
-  tangerine: { a: "#f26a1b", b: "#f5b301", deep: "#5c1e08", pattern: "rings" },
-  teal: { a: "#00a39b", b: "#1f4fbf", deep: "#0a2450", pattern: "checks" },
-  magenta: { a: "#e0206e", b: "#f26a1b", deep: "#4d0a33", pattern: "rays" },
-  mustard: { a: "#e3a400", b: "#7f9a10", deep: "#2e3a06", pattern: "stripes" },
-  cobalt: { a: "#1f4fbf", b: "#1fb6c9", deep: "#0b1f5c", pattern: "rays" },
+  rust: { a: "#e2693a", b: "#f2a65a", deep: "#3a140a", pattern: "rings" },
+  dome: { a: "#3fb6a8", b: "#f0c46a", deep: "#0d2a2c", pattern: "checks" },
+  dusk: { a: "#8a5ad8", b: "#f08a5a", deep: "#1e1238", pattern: "rays" },
+  pimm: { a: "#5fcf52", b: "#f5b301", deep: "#102a12", pattern: "stripes" },
   violet: { a: "#a5249b", b: "#e0206e", deep: "#33093f", pattern: "rings" },
-  avocado: { a: "#6f9a12", b: "#e3a400", deep: "#26380a", pattern: "checks" },
+  tangerine: { a: "#f26a1b", b: "#f5b301", deep: "#5c1e08", pattern: "rings" },
+  magenta: { a: "#e0206e", b: "#f26a1b", deep: "#4d0a33", pattern: "rays" },
 };
 
-export const titleLook = looks.magenta as Look;
+export const titleLook = looks.rust as Look;
 export const finaleLook = looks.tangerine as Look;
 
 type Authored = Omit<Question, "id" | "options" | "look"> & { wrongAnswers: [string, string, string]; look: keyof typeof looks };
 
-/** Few words each: you should be able to read one at a glance and answer on instinct. */
+/** Space, from easy to a little less easy. Few words each: read it at a glance, answer on instinct. */
 const authored: Authored[] = [
-  { prompt: "Engelbart’s 1968 demo debuted the…", correct: "Mouse", wrongAnswers: ["Calculator", "Floppy disk", "Laser printer"], points: 100, look: "teal" },
-  { prompt: "Neue Haas Grotesk became…", correct: "Helvetica", wrongAnswers: ["Futura", "Univers", "Times"], points: 200, look: "mustard" },
-  { prompt: "Who designed the Vertigo titles?", correct: "Saul Bass", wrongAnswers: ["Milton Glaser", "Paul Rand", "Massimo Vignelli"], points: 300, look: "violet" },
-  { prompt: "Who led Apollo’s flight software?", correct: "Margaret Hamilton", wrongAnswers: ["Grace Hopper", "Katherine Johnson", "Ada Lovelace"], points: 300, look: "cobalt" },
-  { prompt: "Harvard’s 1947 computer bug was a…", correct: "Moth", wrongAnswers: ["Cockroach", "Cricket", "Housefly"], points: 400, look: "avocado" },
-  { prompt: "Grand prize: who built this show?", correct: portfolio.name, wrongAnswers: ["A very patient intern", "The Kwik-Brite Company", "A time traveler"], points: 500, look: "tangerine" },
+  { prompt: "Which planet is the Red Planet?", correct: "Mars", wrongAnswers: ["Venus", "Jupiter", "Mercury"], points: 100, look: "rust" },
+  { prompt: "How many moons does Mars have?", correct: "Two", wrongAnswers: ["None", "One", "Twelve"], points: 200, look: "dome" },
+  { prompt: "Tallest volcano in the solar system?", correct: "Olympus Mons", wrongAnswers: ["Mount Everest", "Mount Fuji", "Vesuvius"], points: 300, look: "dusk" },
+  { prompt: "NASA’s rover that landed in 2012?", correct: "Curiosity", wrongAnswers: ["Voyager", "Hubble", "Apollo"], points: 500, look: "pimm" },
 ];
 
-/** Commercial breaks come after these rounds. */
-export const BREAKS_AFTER_ROUND = [2, 4];
+/** One station break, at the halfway mark, so the commercial gets room to breathe. */
+export const BREAKS_AFTER_ROUND = [2];
 
 /** A fresh running order for the answers. The questions themselves are always in this order. */
 export function prepareEpisode(): Question[] {
@@ -42,11 +40,11 @@ export function prepareEpisode(): Question[] {
   }));
 }
 
-/** Invented products, from commercials that never aired. */
+/** Products from the habitat of The Last Dev Team on Mars, as the commercials sell them. */
 export const sponsors = [
-  { id: "kwik", brand: "Kwik-Brite", what: "Tooth Powder", line: "Smile like you knew it all along.", price: "Only 29¢" },
-  { id: "dandy", brand: "Dandy-O", what: "Instant Breakfast", line: "Ready before you can say ‘Who knew?’", price: "New, from 19¢" },
-  { id: "glo", brand: "Glo-Maid", what: "Floor Wax", line: "So bright, you can read the questions in it.", price: "Family size 49¢" },
+  { id: "rover", brand: "Trundle Rover", what: "Six-Wheel Family Rover", line: "Goes where the road isn’t.", price: "Only 2,999 credits" },
+  { id: "toast", brand: "Toast-O-Matic", what: "Habitat Toaster", line: "Now detects bread. Mostly.", price: "Just 49 credits" },
+  { id: "perk", brand: "Percolux", what: "Low-Gravity Coffee Maker", line: "Error-free coffee.* (*Almost.)", price: "Only 79 credits" },
 ];
 
 export type Station =

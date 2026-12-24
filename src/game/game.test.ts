@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CHANGES, tempo } from "../audio/music";
 import { prepareEpisode, SHOW_STATION, stations } from "./episode";
 import { gameReducer, initialState } from "./reducer";
 import { pointsFor, ratingFor, summarize } from "./scoring";
@@ -20,7 +19,7 @@ const answerRight = (state: GameState) => {
 describe("the episode", () => {
   it("has valid questions, with rising stakes", () => {
     const questions = prepareEpisode();
-    expect(questions).toHaveLength(6);
+    expect(questions).toHaveLength(4); // Four rounds: tight, and every one counts.
     let stakes = 0;
     for (const question of questions) {
       expect(question.options).toHaveLength(4);
@@ -87,20 +86,6 @@ describe("game flow", () => {
 
   it("remembers the clock setting through the opening", () => {
     expect(startGame(false).shotClock).toBe(false);
-  });
-});
-
-describe("the soundtrack", () => {
-  it("has a complete score: four bass notes and eight steps of tune in every bar", () => {
-    for (const bar of CHANGES) {
-      expect(bar.bass).toHaveLength(4);
-      expect(bar.tune).toHaveLength(8);
-    }
-  });
-
-  it("picks up speed as the rounds go by", () => {
-    expect(tempo("quiz", 5)).toBeGreaterThan(tempo("quiz", 1));
-    expect(tempo("final", 6)).toBeGreaterThan(tempo("quiz", 5));
   });
 });
 

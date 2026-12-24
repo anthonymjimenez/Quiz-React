@@ -1,0 +1,438 @@
+/* ---------- The game show: marquee lights, the lock-in, the verdict ----------
+   Every answer gets three beats: it locks in under chasing lights and a drum
+   roll, the board gives its verdict, and the set itself reacts. */
+
+/* ---------- Marquee bulbs ---------- */
+.bulbs {
+  position: absolute;
+  inset: -1.05cqmin;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bulb {
+  --lit: #fff3c2;
+  --glow: #ffb640;
+  position: absolute;
+  width: max(5px, 1.15cqmin);
+  height: max(5px, 1.15cqmin);
+  margin: max(-2.5px, -0.575cqmin);
+  border-radius: 50%;
+  /* Unlit: a little glass bead with a filament in it. */
+  background: radial-gradient(circle at 40% 35%, #8a6a3a, #3b2a14 70%);
+  box-shadow: 0 0 0 max(1px, 0.14cqmin) rgb(20 10 0 / 0.55);
+}
+
+/* Lit, a bulb is white-hot in the middle and throws a halo. */
+.bulb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #fff 0 25%, var(--lit) 45%, var(--glow) 80%);
+  box-shadow: 0 0 max(4px, 0.9cqmin) max(1px, 0.3cqmin) var(--glow);
+  opacity: 0;
+}
+
+/* At rest, every other bulb burns: a marquee that's lit, not one that's busy. */
+.bulb--0::after,
+.bulb--2::after { opacity: 0.9; }
+
+/* Three phases round the board make a chase that runs clockwise, only while something's happening. */
+.quiz[data-stage="locked"] .bulb::after,
+.answer--locked .bulb::after,
+.slate .bulb::after {
+  animation: bulb-chase var(--chase, 1.2s) steps(1) infinite;
+}
+
+.quiz[data-stage="locked"] .bulb--1::after,
+.answer--locked .bulb--1::after,
+.slate .bulb--1::after { animation-delay: calc(var(--chase, 1.2s) / -3); }
+.quiz[data-stage="locked"] .bulb--2::after,
+.answer--locked .bulb--2::after,
+.slate .bulb--2::after { animation-delay: calc(var(--chase, 1.2s) / -1.5); }
+
+@keyframes bulb-chase {
+  0% { opacity: 1; }
+  33.3% { opacity: 0.12; }
+}
+
+/* The question board idles with a lazy chase, and races during the drum roll. */
+.quiz__plate > .bulbs { --chase: 2.6s; }
+.quiz[data-stage="locked"] .quiz__plate > .bulbs { --chase: 0.45s; }
+
+/* Right: every bulb flashes together. Wrong: the board's lights die. */
+.quiz[data-stage="verdict"] .bulb::after {
+  animation: bulb-flash 0.7s ease-in-out 3;
+  animation-delay: 0s;
+}
+
+@keyframes bulb-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.on-air[data-reaction="right"] .quiz__plate > .bulbs .bulb { --lit: #eaffd9; --glow: #7dff6a; }
+/* A right answer's board stays lit, all bulbs on, once the flashing's done. */
+.on-air[data-reaction="right"] .quiz__plate > .bulbs .bulb::after { opacity: 1; }
+
+.on-air[data-reaction="wrong"] .quiz__plate > .bulbs .bulb::after {
+  animation: bulb-die 0.5s steps(1) forwards;
+  animation-delay: calc(var(--d, 0) * 1ms);
+}
+
+@keyframes bulb-die {
+  0% { opacity: 1; }
+  20% { opacity: 0; }
+  35% { opacity: 0.8; }
+  60%, 100% { opacity: 0; }
+}
+
+/* ---------- The board itself ---------- */
+/* A studio flat, not a card: a painted plywood board with a chrome edge. */
+.quiz__plate {
+  border: max(2px, 0.5cqmin) solid #17100a;
+  box-shadow:
+    inset 0 0 0 max(2px, 0.35cqmin) color-mix(in srgb, var(--a) 70%, #fff6dd),
+    1.3cqmin 1.3cqmin 0 rgb(17 10 4 / 0.72);
+}
+
+.quiz__head {
+  font-family: var(--font-show);
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 36;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.06em;
+}
+
+/* During the drum roll, everything waits: the board dims and holds its breath. */
+.quiz[data-stage="locked"] .prompt {
+  animation: board-hold 0.56s ease-in-out;
+}
+
+@keyframes board-hold {
+  40% { opacity: 0.78; }
+}
+
+/* ---------- Answers: podium panels ---------- */
+.answer {
+  border: max(2px, 0.4cqmin) solid #17100a;
+}
+
+.answer__num {
+  /* A chunky podium placard, not a badge. */
+  border-radius: 0.9cqmin;
+  box-shadow: inset 0 -0.4cqmin 0 rgb(0 0 0 / 0.28);
+}
+
+/* Pressed: the panel goes down under your thumb, properly. */
+.answer--idle:active {
+  transform: translate(0.6cqmin, 0.6cqmin) scale(0.985);
+  box-shadow: 0 0 0 rgb(17 10 4 / 0.78);
+  transition-duration: 0.03s;
+}
+
+.answer > .bulbs {
+  inset: -0.9cqmin;
+  opacity: 0;
+}
+
+.answer--locked > .bulbs,
+.answer--correct > .bulbs,
+.answer--wrong > .bulbs,
+.answer--late > .bulbs {
+  opacity: 1;
+}
+
+.answer--locked > .bulbs { --chase: 0.4s; }
+
+/* Locked in: the panel lights up amber and sinks into the podium. */
+.answer--locked {
+  color: #241300;
+  background: #ffd35c;
+  transform: translate(0.45cqmin, 0.45cqmin);
+  box-shadow: 0.3cqmin 0.3cqmin 0 rgb(17 10 4 / 0.8), 0 0 4cqmin rgb(255 200 80 / 0.55);
+  animation: answer-lock 0.78s ease-in-out;
+}
+
+.answer--locked .answer__num {
+  color: #ffd35c;
+  background: #241300;
+}
+
+@keyframes answer-lock {
+  0% { transform: translate(0.75cqmin, 0.75cqmin) scale(0.97); background: #fff; }
+  14% { transform: translate(0.45cqmin, 0.45cqmin); }
+  40%, 80% { background: #ffc53a; }
+  60% { background: #ffe28e; }
+}
+
+/* The other answers fall back into shadow while we wait. */
+.answer--dim {
+  opacity: 0.42;
+  filter: saturate(0.4);
+  animation: none;
+  transition: opacity 0.18s, filter 0.18s;
+}
+
+/* Right: the panel slams green, bulbs flashing, and throws off sparks. */
+.answer--correct {
+  z-index: 2;
+  animation: answer-right 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0.75cqmin 0.75cqmin 0 rgb(17 10 4 / 0.72), 0 0 5cqmin rgb(141 255 110 / 0.6);
+}
+
+@keyframes answer-right {
+  0% { transform: scale(1.05); background: #fff; }
+}
+
+.answer--correct > .bulbs .bulb,
+.answer--late > .bulbs .bulb { --lit: #eaffd9; --glow: #7dff6a; }
+
+.answer--correct > .bulbs .bulb::after { opacity: 1; }
+
+/* Wrong: red, struck through, with a hard shake. Its bulbs blow. */
+.answer--wrong {
+  z-index: 2;
+  animation: answer-wrong 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes answer-wrong {
+  0% { background: #fff; }
+  20% { transform: translateX(-1cqmin); }
+  45% { transform: translateX(0.7cqmin); }
+  70% { transform: translateX(-0.3cqmin); }
+}
+
+.answer--wrong > .bulbs .bulb { --lit: #ffd2c4; --glow: #ff3a22; }
+.answer--wrong > .bulbs .bulb::after { animation: bulb-die 0.5s steps(1) forwards; }
+
+/* After a miss, the right answer comes up a beat later. */
+.answer--late {
+  color: #07230c;
+  background: #8dff6e;
+  animation: answer-late 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.7s backwards;
+  box-shadow: 0.75cqmin 0.75cqmin 0 rgb(17 10 4 / 0.72), 0 0 4cqmin rgb(141 255 110 / 0.5);
+}
+
+.answer--late .answer__num {
+  color: #8dff6e;
+  background: #07230c;
+}
+
+.answer--late > .bulbs { animation: late-bulbs 0s 0.7s backwards; }
+
+@keyframes late-bulbs {
+  from { visibility: hidden; }
+}
+
+@keyframes answer-late {
+  0% { color: rgb(255 246 221 / 0.6); background: var(--deep); box-shadow: none; transform: none; }
+  1% { background: #fff; transform: scale(1.08); }
+}
+
+/* Sparks off a right answer, fired from its number. */
+.answer__burst {
+  position: absolute;
+  left: max(22px, 4.4cqmin);
+  top: 50%;
+  pointer-events: none;
+}
+
+.answer__burst i {
+  position: absolute;
+  width: max(4px, 0.9cqmin);
+  height: max(14px, 3.2cqmin);
+  margin: max(-7px, -1.6cqmin) max(-2px, -0.45cqmin);
+  border-radius: 99px;
+  background: linear-gradient(#fff, #fff36a 40%, transparent);
+  transform: rotate(var(--a)) translateY(0);
+  animation: spark 1s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+
+@keyframes spark {
+  0% { transform: rotate(var(--a)) translateY(-2cqmin) scaleY(0.4); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(-16cqmin) scaleY(1); opacity: 0; }
+}
+
+/* ---------- The verdict stamp ---------- */
+.stamp {
+  border: max(2px, 0.45cqmin) solid #17100a;
+  animation: stamp-slam 0.5s cubic-bezier(0.22, 1.2, 0.36, 1) 0.15s both;
+}
+
+@keyframes stamp-slam {
+  from { transform: scale(1.7) rotate(-9deg); opacity: 0; }
+}
+
+/* ---------- The studio's APPLAUSE sign ---------- */
+.applause {
+  position: absolute;
+  left: 50%;
+  top: 2.4cqmin;
+  z-index: 3;
+  padding: 0.9cqmin 3.4cqmin 1.1cqmin;
+  border: max(2px, 0.5cqmin) solid #17100a;
+  border-radius: 1cqmin;
+  font-family: var(--font-show);
+  font-size: max(16px, 5cqmin);
+  font-weight: 900;
+  font-style: italic;
+  font-variation-settings: "SOFT" 50, "WONK" 1, "opsz" 144;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #fff8e6;
+  background: #c21a12;
+  text-shadow: 0 0 1.2cqmin #ffb3a0, 0 0 3cqmin #ff3a22;
+  box-shadow: 0 0 6cqmin rgb(255 60 30 / 0.7), 0.8cqmin 0.8cqmin 0 rgb(17 10 4 / 0.8);
+  transform: translateX(-50%) rotate(-2deg);
+  pointer-events: none;
+  animation: sign-on 0.7s steps(1) 0.1s both, sign-drop 0.6s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.applause > .bulbs { --chase: 0.3s; inset: -0.8cqmin; }
+
+/* Neon-ish tubes striking: a couple of flickers before it holds. */
+@keyframes sign-on {
+  0% { filter: brightness(0.4); }
+  15% { filter: brightness(1.2); }
+  25% { filter: brightness(0.5); }
+  40%, 100% { filter: none; }
+}
+
+@keyframes sign-drop {
+  from { translate: 0 -12cqmin; }
+}
+
+/* ---------- The set reacts, physically ---------- */
+/* Right: the set bounces on its feet. Wrong: it's thumped. */
+.room[data-stage="verdict"][data-lamp="right"] .tv {
+  animation: set-hop 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes set-hop {
+  0% { translate: 0 0; }
+  35% { translate: 0 -0.3%; }
+}
+
+.room[data-stage="verdict"][data-lamp="wrong"] .tv {
+  animation: set-knock 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes set-knock {
+  25% { translate: -0.2% 0; rotate: -0.15deg; }
+  55% { translate: 0.12% 0; rotate: 0.08deg; }
+}
+
+/* The latched key lights with the verdict. */
+.key--down.key--right .key__cap {
+  background: linear-gradient(#c8ffb6, #8dff6e 60%, #4fc23a);
+  box-shadow: inset 0 1px 0 #eaffd9, 0 0.08cqw 0 #24600f, 0 0 1.6cqw rgb(125 255 106 / 0.7);
+}
+
+.key--down.key--wrong .key__cap {
+  color: #fff;
+  background: linear-gradient(#ff8b72, #e8361f 60%, #a8200f);
+  box-shadow: inset 0 1px 0 #ffc4b6, 0 0.08cqw 0 #5c0f06, 0 0 1.6cqw rgb(255 60 30 / 0.7);
+}
+
+/* ---------- Quality and motion ---------- */
+[data-quality="minimal"] .bulb::after { box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bulb::after { animation: none !important; opacity: 0.9; }
+  .room[data-stage] .cabinet,
+  .room[data-stage] .tv { animation: none !important; }
+  .answer__burst { display: none; }
+}
+
+/* ---------- Broadcast type ----------
+   About 190 lines can't carry fine print, which is why 1968 graphics were big and
+   heavy. Everything on the air is set to survive the tube. */
+.quiz__head {
+  font-size: max(13px, 3.1cqmin);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.answer__text {
+  font-size: max(19px, 4.7cqmin);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.answer__num {
+  font-size: max(16px, 3.8cqmin);
+  font-weight: 900;
+}
+
+.ident__station,
+.ident__label {
+  font-size: max(12px, 2.9cqmin);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+
+/* ---------- Cabinet push buttons ----------
+   The set's secondary controls: black bakelite buttons in chrome bezels, with
+   engraved labels. They travel when pressed, like everything else on the set. */
+.quiet-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55cqw;
+  border: 0;
+  border-radius: 0.4cqw;
+  font-weight: 700;
+  font-size: max(10.5px, 0.82cqw);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #d9cfb4;
+  text-shadow: 0 -1px 0 #000;
+  background: linear-gradient(#3a3835, #1d1c1a 55%, #121110);
+  box-shadow:
+    0 0 0 max(2px, 0.16cqw) #8d8a83,
+    0 0 0 max(3px, 0.24cqw) #d9d6ce,
+    0 0 0 max(4px, 0.32cqw) #4a4843,
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 0.3cqw 0 max(4px, 0.32cqw) #2a2926,
+    0 0.5cqw 0.6cqw max(4px, 0.32cqw) rgb(0 0 0 / 0.5);
+  transition: transform 0.07s, box-shadow 0.07s, color 0.15s;
+}
+
+.quiet-button:hover {
+  color: #fff6dd;
+  background: linear-gradient(#46433f, #24221f 55%, #151412);
+}
+
+.quiet-button:active {
+  transform: translateY(0.22cqw);
+  box-shadow:
+    0 0 0 max(2px, 0.16cqw) #8d8a83,
+    0 0 0 max(3px, 0.24cqw) #d9d6ce,
+    0 0 0 max(4px, 0.32cqw) #4a4843,
+    inset 0 1px 2px rgb(0 0 0 / 0.6),
+    0 0.08cqw 0 max(4px, 0.32cqw) #2a2926;
+}
+
+/* A toggle has a pilot lamp: amber when it's on. */
+.quiet-button[aria-pressed]::before {
+  content: "";
+  width: max(6px, 0.5cqw);
+  height: max(6px, 0.5cqw);
+  border-radius: 50%;
+  background: #4a2f08;
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.6);
+}
+
+.quiet-button[aria-pressed="true"]::before {
+  background: radial-gradient(circle at 40% 35%, #fff2c2, #ffb533 55%, #c76d00);
+  box-shadow: 0 0 0.6cqw #ffb533;
+}
+
+.quiet-button[aria-pressed="false"] {
+  border-style: none;
+  color: #a59d89;
+}

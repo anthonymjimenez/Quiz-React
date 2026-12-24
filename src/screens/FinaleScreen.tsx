@@ -1,19 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { sfx } from "../audio/sfx";
-import { finaleLook } from "../game/episode";
 import { ratingFor, summarize } from "../game/scoring";
 import type { ResultsState } from "../game/types";
 import { prefersReducedMotion } from "../tv/reducedMotion";
-import { Ground } from "./Ground";
-import { lookStyle } from "./TitleCard";
-import { useCountUp } from "./useCountUp";
 
 type Step = "drumroll" | "counting" | "verdict";
 
 const DRUMROLL_MS = 500;
 const COUNT_MS = 1000;
 /** Long enough to enjoy the verdict, then the credits keep things moving. */
-const CREDITS_AFTER_MS = 6500;
+const CREDITS_AFTER_MS = 5000;
 
 export function FinaleScreen({
   state,
@@ -30,7 +26,6 @@ export function FinaleScreen({
   const rating = ratingFor(summary.percent);
   const [step, setStep] = useState<Step>(prefersReducedMotion() ? "verdict" : "drumroll");
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const shownScore = useCountUp(step === "drumroll" ? 0 : summary.score, step === "drumroll" ? 0 : COUNT_MS);
   const callbacks = useRef({ onRevealed, onFinished });
   callbacks.current = { onRevealed, onFinished };
 
@@ -52,40 +47,24 @@ export function FinaleScreen({
     callbacks.current.onRevealed();
   }, [step, rating.tier]);
 
-  // The credits wait if the set is off, and get their full hold when it comes back on.
+  // The credits roll on by themselves. They wait if the set is off, and get their full hold when it comes back on.
   useEffect(() => {
-    if (step !== "verdict" || !power || prefersReducedMotion()) return;
+    if (step !== "verdict" || !power) return;
     const next = setTimeout(() => callbacks.current.onFinished(), CREDITS_AFTER_MS);
     return () => clearTimeout(next);
   }, [step, power]);
 
   const revealed = step === "verdict";
 
+  // The picture is drawn by the broadcast (scenes.ts): this keeps time, plays the fanfare, and says it aloud.
   return (
-    <div className="picture__scroll on-air" style={lookStyle(finaleLook)} data-pattern="rays">
-      <Ground />
-      <div className="finale" data-step={step}>
-        <div className="finale__plate">
-          <h2 ref={headingRef} tabIndex={-1} className="finale__kicker">
-            Final score
-          </h2>
-          <p className="finale__score">
-            {shownScore.toLocaleString("en-US")}
-            <span className="sr-only"> points</span>
-          </p>
-          <p className="finale__stats">
-            {summary.correct} of {summary.total} right
-          </p>
-        </div>
-        <div className="finale__verdict" aria-live="polite">
-          {revealed && (
-            <>
-              <p className="finale__headline">{rating.headline}</p>
-              <p className="finale__note">{rating.note}</p>
-            </>
-          )}
-        </div>
-      </div>
+    <div className="controls">
+      <h2 ref={headingRef} tabIndex={-1} className="sr-only">
+        Final score: {summary.score} points, {summary.correct} of {summary.total} right.
+      </h2>
+      <p className="sr-only" aria-live="polite">
+        {revealed ? `${rating.headline}. ${rating.note}` : ""}
+      </p>
     </div>
   );
 }
