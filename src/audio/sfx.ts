@@ -168,7 +168,7 @@ function effectOutput(): { ctx: AudioContext; out: AudioNode } | null {
 /** The running audio context, for the soundtrack. Null while sound is off. */
 export const audioOutput = audio;
 
-export const audioUnlocked = () => unlocked;
+
 if (typeof window !== "undefined") {
   const unlock = () => {
     unlocked = true;
@@ -373,12 +373,12 @@ export const sfx = {
     if (beat === 0) return sfx.dial();
     if (kind === 0) {
       // The rover: an electric motor whining up, then six wheels crunching off across the regolith.
-      tone(90, { at: 0.2, duration: beat === 1 ? 3.6 : 2.8, type: "sawtooth", gain: 0.04, slideTo: beat === 1 ? 140 : 260, cutoff: 900 });
+      tone(90, { at: 0.2, duration: beat === 1 ? 1.98 : 2.65, type: "sawtooth", gain: 0.04, slideTo: beat === 1 ? 140 : 260, cutoff: 900 });
       for (let i = 0; i < (beat === 1 ? 10 : 24); i++) burst(0.3 + i * 0.12, 0.08, 0.05, 700 + Math.random() * 400, 1);
     } else if (kind === 1) {
       if (beat === 1) {
         // The toaster's timer, ticking.
-        for (let i = 0; i < 14; i++) burst(0.3 + i * 0.28, 0.012, 0.12, 3200, 2);
+        for (let i = 0; i < 7; i++) burst(0.3 + i * 0.28, 0.012, 0.12, 3200, 2);
       } else {
         // Ding! And the toast springs up.
         bell(2093, 0.55, 0.14);
@@ -386,7 +386,7 @@ export const sfx = {
       }
     } else {
       // Coffee: a gentle gurgle, then it perks, bloop after bloop.
-      const bloops = beat === 1 ? 4 : 12;
+      const bloops = beat === 1 ? 3 : 11;
       for (let i = 0; i < bloops; i++) tone(180 + Math.random() * 160, { at: 0.4 + i * (beat === 1 ? 0.8 : 0.22), duration: 0.14, type: "sine", gain: 0.12, slideTo: 400 + Math.random() * 200 });
     }
   },
@@ -477,45 +477,3 @@ export const sfx = {
     if (tier >= 1) applause(tier >= 2 ? 3.5 : 2, tier >= 2 ? 110 : 60);
   },
 };
-
-let ambience: { stop: () => void } | null = null;
-let ambienceKind: "snow" | "tone" | null = null;
-
-/** What an empty channel sounds like: a steady hiss of snow, or the test card's tone. */
-export function setAmbience(kind: "snow" | "tone" | null) {
-  ambienceKind = kind;
-  ambience?.stop();
-  ambience = null;
-  const a = kind && audioUnlocked() ? audio() : null;
-  if (!a || !kind) return;
-  const env = a.ctx.createGain();
-  env.gain.setValueAtTime(0.0001, a.ctx.currentTime);
-  env.gain.exponentialRampToValueAtTime(kind === "snow" ? 0.05 : 0.018, a.ctx.currentTime + 0.12);
-  env.connect(a.out);
-  let source: AudioScheduledSourceNode;
-  if (kind === "tone") {
-    const osc = a.ctx.createOscillator();
-    osc.frequency.value = 1000;
-    osc.connect(env);
-    source = osc;
-  } else {
-    const buffer = a.ctx.createBuffer(1, a.ctx.sampleRate, a.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    const loop = a.ctx.createBufferSource();
-    loop.buffer = buffer;
-    loop.loop = true;
-    loop.connect(env);
-    source = loop;
-  }
-  source.start();
-  ambience = {
-    stop() {
-      env.gain.setTargetAtTime(0.0001, a.ctx.currentTime, 0.02);
-      source.stop(a.ctx.currentTime + 0.12);
-    },
-  };
-}
-
-// Turning the sound back on should bring back whatever the channel sounds like.
-soundStore.subscribe(() => setAmbience(ambienceKind));

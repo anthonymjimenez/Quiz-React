@@ -1,14 +1,13 @@
 export const openingSponsor = {
   intro: "Pimm’s Quiz is brought to you by",
   name: ["The Last Dev", "Team on Mars"] as [string, string],
-  tagline: "Play the beta",
+  tagline: "Play your first shift",
   pitch: {
-    world: "Welcome to Ares Station.",
-    intern: "Yesterday you were the intern.",
-    boss: "Today you run the station.",
-    crew: "Seven coworkers. Six opinions on toast.",
-    calls: "Which crisis comes first?",
-    close: "You’re on shift!",
+    promotion: "Yesterday, the intern. Today, the boss.",
+    jo: "“He locked the bread!”",
+    marcus: "“Someone’s taking an extra plate.”",
+    mystery: "Who’s eating breakfast?",
+    close: "Run the station. Find the stowaway.",
   },
   url: "https://anthonymjimenez.github.io/which-code-is-better/#/arrival",
 };

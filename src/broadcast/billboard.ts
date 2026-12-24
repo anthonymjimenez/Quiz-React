@@ -1,308 +1,135 @@
-import { openingSponsor } from "../content/sponsor";
-import { art, type ArtName, cover } from "./art";
-import { bubble, drawPimm } from "./host";
-import { clamp, type Ctx, easeInOut, easeOut, fit, light, rand, rr, SANS, type Scene, settle } from "./paint";
+import { openingSponsor as ad } from "../content/sponsor";
+import { actor, gold, headline, ink, label, orange, paper, rays, still, stripe } from "./graphics";
+import { drawContestant } from "./contestants";
+import { drawPimm } from "./host";
+import { clamp, type Ctx, easeInOut, easeOut, light, rr, type Scene, settle } from "./paint";
 
-/**
- * The show's sponsor: The Last Dev Team on Mars, in a sponsored segment built from the
- * game's own art and in its own friendly style. Who they are, what the game is
- * (an open-world Mars simulator where you start as the intern and end up the
- * boss, managing the crew and making the tough calls), and where to play it.
- */
+export const CLOSE_AT_MS = 10500;
+export const BILLBOARD_MS = 14200;
+const cuts = [0, 2200, 4700, 8000, CLOSE_AT_MS];
 
-/** Each beat of the segment: when it starts, in seconds. The last runs to the end. */
-export const CLOSE_AT_MS = 13400;
-const BEATS = [0, 2.8, 5.4, 8.4, 11, CLOSE_AT_MS / 1000];
-export const BILLBOARD_MS = 16500;
-const CUT_SECONDS = 0.18;
-
-const ORANGE = "#f26a1b";
-
-/** Chunky, glossy lettering, like a plastic toy: a deep extrusion, a warm face, a shine across the top. */
-function toyType(ctx: Ctx, text: string, x: number, y: number, size: number, face: [string, string], depth: string, align: CanvasTextAlign = "left") {
-  ctx.font = `900 ${size}px ${SANS}`;
-  ctx.textAlign = align;
-  ctx.textBaseline = "alphabetic";
-  for (let k = 7; k >= 1; k--) {
-    ctx.fillStyle = depth;
-    ctx.fillText(text, x + k * size * 0.008, y + k * size * 0.012);
-  }
-  const g = ctx.createLinearGradient(0, y - size * 0.8, 0, y);
-  g.addColorStop(0, face[0]);
-  g.addColorStop(1, face[1]);
-  ctx.fillStyle = g;
-  ctx.fillText(text, x, y);
-  const width = ctx.measureText(text).width;
-  const left = align === "center" ? x - width / 2 : x;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(left - 4, y - size * 0.78, width + 8, size * 0.26);
-  ctx.clip();
-  ctx.fillStyle = "rgba(255,255,255,0.45)";
-  ctx.fillText(text, x, y);
-  ctx.restore();
-}
-
-/** The announcer's line, as a lower third in the game's friendly type. */
-function announce(ctx: Ctx, w: number, h: number, text: string, t: number) {
-  const a = easeOut((t - 0.25) / 0.5);
-  if (a <= 0) return;
-  const size = fit(ctx, text, (s) => `800 ${s}px ${SANS}`, w * 0.8, Math.round(h * 0.052), 9);
-  ctx.font = `800 ${size}px ${SANS}`;
-  const tw = ctx.measureText(text).width;
-  const bw = tw + h * 0.08;
-  const bh = h * 0.09;
-  const x = w / 2 - bw / 2;
-  const y = h * 0.84 - (1 - a) * 10;
-  ctx.globalAlpha = a;
-  ctx.fillStyle = "rgba(20,10,24,0.72)";
-  rr(ctx, x, y, bw, bh, bh / 2);
-  ctx.fill();
-  ctx.fillStyle = ORANGE;
-  rr(ctx, x + bh * 0.25, y + bh * 0.3, bh * 0.4, bh * 0.4, bh * 0.2);
-  ctx.fill();
-  ctx.fillStyle = "#fff6ea";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, x + bh * 0.85, y + bh / 2 + 1);
-  ctx.globalAlpha = 1;
-}
-
-function picture(ctx: Ctx, w: number, h: number, name: ArtName, fx: number, fy: number, zoom: number) {
-  const image = art(name);
-  if (image) cover(ctx, image, 0, 0, w, h, fx, fy, zoom);
-  else {
-    ctx.fillStyle = "#2a1840";
-    ctx.fillRect(0, 0, w, h);
-  }
-}
-
-/** The big friendly button. */
-function button(ctx: Ctx, label: string, cx: number, cy: number, h: number, pop: number, t: number) {
-  ctx.font = `900 ${Math.round(h * 0.045)}px ${SANS}`;
-  const bw = ctx.measureText(label).width + h * 0.09;
-  const bh = h * 0.095;
-  const pulse = 1 + Math.sin(t * 4) * 0.025;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(pop * pulse, pop * pulse);
-  ctx.fillStyle = "#7a2a08";
-  rr(ctx, -bw / 2, -bh / 2 + 4, bw, bh, bh / 2);
-  ctx.fill();
-  const face = ctx.createLinearGradient(0, -bh / 2, 0, bh / 2);
-  face.addColorStop(0, "#ff9a4a");
-  face.addColorStop(1, ORANGE);
-  ctx.fillStyle = face;
-  rr(ctx, -bw / 2, -bh / 2, bw, bh, bh / 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,0.3)";
-  rr(ctx, -bw / 2 + bh * 0.2, -bh / 2 + bh * 0.1, bw - bh * 0.4, bh * 0.3, bh * 0.15);
-  ctx.fill();
-  ctx.fillStyle = "#fffaf2";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(label, 0, 1);
-  ctx.restore();
-  light(ctx, cx, cy, bw * 0.7, ORANGE, 0.25 * pop);
-}
-
-/** One beat of the segment, `t` seconds into it. */
-function beat(ctx: Ctx, w: number, h: number, index: number, t: number, clock: number) {
+function brand(ctx: Ctx, w: number, h: number, t: number, end: boolean) {
   const tall = h > w;
-  const pitch = openingSponsor.pitch;
-  const [first, second] = openingSponsor.name;
-  if (index === 0) {
-    // Who's paying for all this.
-    picture(ctx, w, h, "home-dusk.jpg", 0.3 + t * 0.03, 0.6, tall ? 1 : 1.08);
-    const shade = ctx.createLinearGradient(0, 0, w, 0);
-    shade.addColorStop(0, "rgba(20,10,30,0.6)");
-    shade.addColorStop(0.65, "rgba(20,10,30,0.1)");
-    shade.addColorStop(1, "rgba(20,10,30,0)");
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, w, h);
-    const intro = easeOut((t - 0.2) / 0.7);
-    ctx.globalAlpha = intro;
-    const introSize = fit(ctx, openingSponsor.intro, (s) => `600 ${s}px ${SANS}`, tall ? w * 0.86 : w * 0.56, Math.round(h * 0.05), 10);
-    ctx.font = `600 ${introSize}px ${SANS}`;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#fff6ea";
-    ctx.fillText(openingSponsor.intro, w * 0.07, h * 0.18);
-    ctx.globalAlpha = 1;
-    const size = fit(ctx, first, (s) => `900 ${s}px ${SANS}`, tall ? w * 0.86 : w * 0.6, Math.round(h * 0.14), 14);
-    const drop1 = settle((t - 0.7) / 0.6);
-    if (drop1 > 0) {
-      ctx.save();
-      ctx.globalAlpha = clamp(drop1 * 2);
-      ctx.translate(0, (1 - drop1) * -h * 0.2);
-      toyType(ctx, first, w * 0.07, h * 0.4, size, ["#fffdf6", "#ffd9b0"], "#8a3a14");
-      ctx.restore();
-    }
-    const drop2 = settle((t - 1.1) / 0.6);
-    if (drop2 > 0) {
-      ctx.save();
-      ctx.globalAlpha = clamp(drop2 * 2);
-      ctx.translate(0, (1 - drop2) * -h * 0.2);
-      toyType(ctx, second, w * 0.07, h * 0.4 + size * 1.02, size * 0.86, ["#ffb070", ORANGE], "#6a2408");
-      ctx.restore();
-    }
-    const walk = easeOut((t - 0.3) / 1.5);
-    const pimmX = tall ? w * 0.72 : w * (1.12 - walk * 0.3);
-    const pimmH = tall ? h * 0.28 : h * 0.5;
-    drawPimm(ctx, pimmX, h * 0.95, pimmH, "wave", t, clock, false, t > 1.8 && t < 2.6);
-  } else if (index === 1) {
-    // The game: the whole of Mars, open.
-    picture(ctx, w, h, "world.jpg", 0.35 + t * 0.04, 0.45 + t * 0.02, 1.5 - t * 0.06);
-    // A little rover, out exploring on the map.
-    const image = art("rover-2.png");
-    if (image) ctx.drawImage(image, w * (0.3 + t * 0.08) - h * 0.06, h * 0.55 - h * 0.1, h * 0.12, h * 0.12);
-    announce(ctx, w, h, pitch.world, t);
-  } else if (index === 2) {
-    // You were the intern, for about a second: the game opens on your promotion. The badge flips.
-    picture(ctx, w, h, "inside.jpg", 0.5, 0.5, 1.4 + t * 0.04);
-    ctx.fillStyle = "rgba(30,12,20,0.55)";
-    ctx.fillRect(0, 0, w, h);
-    const you = art("you.png");
-    const PROMOTED = 0.9;
-    const promoted = t > PROMOTED;
-    const hop = promoted ? Math.max(0, Math.sin((t - PROMOTED) * Math.PI * 2.5)) * (1 - clamp((t - PROMOTED) / 1)) : 0;
-    if (you) {
-      const ph = h * 0.6;
-      const pw = ph * (you.naturalWidth / you.naturalHeight);
-      ctx.drawImage(you, w / 2 - pw / 2, h * 0.76 - ph - hop * h * 0.06, pw, ph);
-    }
-    // The badge, flipping over at the promotion.
-    const flip = clamp((t - PROMOTED + 0.2) / 0.35);
-    const scaleY = Math.abs(Math.cos(flip * Math.PI));
-    const label = flip < 0.5 ? "INTERN" : "THE BOSS";
+  still(ctx,w,h,end ? "home-dusk.jpg" : "mars-wide.jpg",.52 + .025*t,1.17 - .032*t);
+  const shade = ctx.createLinearGradient(0,0,0,h);
+  shade.addColorStop(0,"#160e29eb"); shade.addColorStop(.65,"#34153370"); shade.addColorStop(1,"#2d102870");
+  ctx.fillStyle = shade; ctx.fillRect(0,0,w,h);
+  const unit = Math.min(w,h);
+  const x = w*(tall || !end ? .5 : .38);
+  const width = w*(tall || !end ? .84 : .62);
+  const size = Math.min(h*.133,width*.145);
+  const y = h*(tall ? .29 : .315);
+  label(ctx,end ? "A R E S    S T A T I O N    •    0 6 : 0 0" : ad.intro,w/2,h*.11,w*.8,h*.043,gold);
+  for (const [i,line] of ad.name.entries()) {
     ctx.save();
-    ctx.translate(w / 2 + h * 0.24, h * 0.56);
-    ctx.rotate(0.08);
-    ctx.scale(1, Math.max(0.05, scaleY));
-    ctx.font = `900 ${Math.round(h * 0.05)}px ${SANS}`;
-    const bw = ctx.measureText(label).width + h * 0.06;
-    ctx.fillStyle = flip < 0.5 ? "#e9e2d6" : "#f5b301";
-    rr(ctx, -bw / 2, -h * 0.045, bw, h * 0.09, 8);
-    ctx.fill();
-    ctx.fillStyle = "#2a140a";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(label, 0, 2);
+    ctx.translate(x, y + size*1.03*i + h*.14*(1-easeOut((t-.11*i)/.42)));
+    ctx.rotate(-.055);
+    for (let k=6;k>=0;k--) label(ctx,line,0,k*unit*.0025,width,size,k ? "#772433" : i ? gold : paper,"title");
     ctx.restore();
-    if (promoted && t < PROMOTED + 1.1) for (let i = 0; i < 8; i++) light(ctx, w / 2 + (rand(i) - 0.5) * h * 0.5, h * (0.3 + rand(i + 3) * 0.3), 8, "#fff3a0", (1 - (t - PROMOTED)) * 0.9);
-    // The game's own day counter, so there's no mistaking when this happens.
-    const stamp = settle((t - 0.1) / 0.4);
-    if (stamp > 0) {
-      ctx.save();
-      ctx.translate(w * 0.06 + h * 0.12, h * 0.12);
-      ctx.rotate(-0.06);
-      ctx.scale(stamp, stamp);
-      ctx.font = `900 ${Math.round(h * 0.04)}px ${SANS}`;
-      const label = "SOL 1 · DAY ONE";
-      const sw = ctx.measureText(label).width + h * 0.05;
-      ctx.fillStyle = "rgba(20,10,24,0.8)";
-      rr(ctx, -h * 0.12, -h * 0.035, sw, h * 0.07, h * 0.035);
-      ctx.fill();
-      ctx.fillStyle = ORANGE;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(label, -h * 0.12 + h * 0.025, 1);
-      ctx.restore();
-    }
-    announce(ctx, w, h, promoted ? pitch.boss : pitch.intern, promoted ? t - PROMOTED + 0.25 : t + 0.25);
-  } else if (index === 3) {
-    // The crew: each of them, popping up to say hello.
-    picture(ctx, w, h, "inside.jpg", 0.5, 0.45, 1.1);
-    ctx.fillStyle = "rgba(30,12,20,0.45)";
-    ctx.fillRect(0, 0, w, h);
-    const crew: ArtName[] = ["crew-jo.png", "crew-sana.png", "you.png", "wick.png", "crew-priya.png", "crew-marcus.png", "crew-okafor.png"];
-    const n = crew.length;
-    crew.forEach((name, i) => {
-      const image = art(name);
-      if (!image) return;
-      const pop = settle((t - 0.15 - i * 0.12) / 0.5);
-      if (pop <= 0) return;
-      const ch = Math.min(h * (tall ? 0.22 : 0.36), (w / n) * 1.45) * pop;
-      const cw = ch * (image.naturalWidth / image.naturalHeight);
-      const x = w * (0.08 + ((i + 0.5) / n) * 0.84);
-      const bob = Math.sin(clock * 3 + i) * h * 0.005;
-      ctx.drawImage(image, x - cw / 2, h * 0.72 - ch + bob, cw, ch);
-    });
-    announce(ctx, w, h, pitch.crew, t);
-  } else if (index === 4) {
-    // The tough calls: the oxygen alarm, and a choice to make.
-    picture(ctx, w, h, "oxygen-alert.jpg", 0.42, 0.45, 1.3 + t * 0.05);
-    const flash = Math.floor(clock * 3) % 2 ? 0.18 : 0;
-    ctx.fillStyle = `rgba(255,40,20,${flash})`;
-    ctx.fillRect(0, 0, w, h);
-    const card = easeOut((t - 0.5) / 0.5);
-    if (card > 0) {
-      const cw = w * (tall ? 0.8 : 0.42);
-      const chh = h * 0.28;
-      const cx = tall ? w * 0.1 : w * 0.52;
-      const cy = h * 0.28 + (1 - card) * 20;
-      ctx.globalAlpha = card;
-      ctx.fillStyle = "rgba(255,250,240,0.95)";
-      rr(ctx, cx, cy, cw, chh, 14);
-      ctx.fill();
-      ctx.fillStyle = "#2a140a";
-      ctx.font = `800 ${Math.round(h * 0.04)}px ${SANS}`;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText("Oxygen’s low. What do you fix first?", cx + 16, cy + chh * 0.25, cw - 32);
-      ["Oxygen", "The toaster"].forEach((choice, i) => {
-        const bx = cx + 16 + i * (cw - 32) * 0.52;
-        const bw2 = (cw - 32) * 0.46;
-        const chosen = t > 1.6 && i === 0;
-        ctx.fillStyle = chosen ? ORANGE : "#e9e2d6";
-        rr(ctx, bx, cy + chh * 0.5, bw2, chh * 0.34, 10);
-        ctx.fill();
-        ctx.fillStyle = chosen ? "#fffaf2" : "#2a140a";
-        ctx.textAlign = "center";
-        ctx.fillText(choice, bx + bw2 / 2, cy + chh * 0.67);
-        ctx.textAlign = "left";
-      });
-      ctx.globalAlpha = 1;
-    }
-    announce(ctx, w, h, pitch.calls, t);
-  } else {
-    // The close: the name, the button, Pimm.
-    picture(ctx, w, h, "mars-wide.jpg", 0.35, 0.55, 1.15 + t * 0.02);
-    ctx.fillStyle = "rgba(20,10,30,0.35)";
-    ctx.fillRect(0, 0, w, h);
-    const size = fit(ctx, first, (s) => `900 ${s}px ${SANS}`, tall ? w * 0.86 : w * 0.56, Math.round(h * 0.13), 14);
-    const land = settle(t / 0.6);
-    ctx.save();
-    ctx.globalAlpha = clamp(land * 2);
-    ctx.translate(0, (1 - land) * -h * 0.1);
-    toyType(ctx, first, tall ? w / 2 : w * 0.36, h * 0.3, size, ["#fffdf6", "#ffd9b0"], "#8a3a14", "center");
-    toyType(ctx, second, tall ? w / 2 : w * 0.36, h * 0.3 + size * 1.02, size * 0.86, ["#ffb070", ORANGE], "#6a2408", "center");
-    ctx.restore();
-    const pop = settle((t - 0.7) / 0.5);
-    if (pop > 0) button(ctx, openingSponsor.tagline.toUpperCase(), tall ? w / 2 : w * 0.36, h * 0.3 + size * 1.02 + h * 0.16, h, pop, clock);
-    const pimmX = tall ? w * 0.76 : w * 0.8;
-    const pimmH = tall ? h * 0.28 : h * 0.52;
-    drawPimm(ctx, pimmX, h * 0.97, pimmH, t > 0.5 ? "cheer" : "wave", t - 0.5, clock, false, t > 1 && t < 2);
-    if (t > 1) bubble(ctx, tall ? w * 0.34 : pimmX, tall ? h * 0.76 : h * 0.31, tall ? w * 0.42 : w * 0.24, pitch.close, t - 1, pimmX - pimmH * 0.05, h * 0.97 - pimmH * 0.9);
   }
+  if (!end) {
+    (["crew-jo.png","crew-sana.png","wick.png","you.png","pim-idle.png","crew-marcus.png","crew-okafor.png"] as const).forEach((file,i)=>{
+      const factor = 1-Math.abs(i-3)*.11;
+      const height = Math.min(w*.41,h*.43)*factor;
+      const pop = easeOut((t-.33-Math.abs(i-3)*.1)/.44);
+      actor(ctx,file,w*(.5+(i-3)*.126),h*(.973+.4*(1-pop)),height);
+    });
+    stripe(ctx,w,h*.946,h*.019);
+    return;
+  }
+  label(ctx,ad.pitch.close,x,y+size*2.08,width,h*.049,paper);
+  const turn = settle((t-.38)/.44);
+  if (turn>0) {
+    ctx.save();
+    ctx.translate(x,y+size*2.08+h*.14);
+    ctx.scale(turn,turn);
+    const bw = width*.91, bh = Math.min(unit*.15,h*.12);
+    ctx.fillStyle="#7b251b"; rr(ctx,-bw/2,-bh/2+5,bw,bh,bh/2); ctx.fill();
+    ctx.fillStyle=gold; rr(ctx,-bw/2,-bh/2,bw,bh,bh/2); ctx.fill();
+    label(ctx,ad.tagline.toUpperCase()+"  ↗",0,0,bw*.87,bh*.45,ink);
+    ctx.restore();
+  }
+  drawPimm(ctx,tall ? w*.5 : w*.83,h*1.035,Math.min(h*.51,w*.48),"wave",t,t,false);
 }
 
-export function billboardScene(startedAt: number): Scene {
+function promotion(ctx: Ctx,w: number,h: number,t: number) {
+  const tall = h>w, unit=Math.min(w,h);
+  still(ctx,w,h,"office.jpg",.46+t*.032,1.22);
+  ctx.fillStyle="#23183799";ctx.fillRect(0,0,w,h);
+  const bw = Math.min(w*.81,h*.89), bh = bw*.57;
+  ctx.save();
+  ctx.translate(w*.5,h*.445-h*.8*(1-easeOut(t/.34)));
+  ctx.rotate(-.09+.04*t);
+  ctx.fillStyle="#20142786"; rr(ctx,-bw/2+6,-bh/2+10,bw,bh,12);ctx.fill();
+  ctx.fillStyle=paper; rr(ctx,-bw/2,-bh/2,bw,bh,12);ctx.fill();
+  ctx.fillStyle=ink;rr(ctx,-bw*.46,-bh*.41,bw*.32,bh*.82,8);ctx.fill();
+  actor(ctx,"you.png",-bw*.3,bh*.39,bh*.76);
+  label(ctx,"ARES   /   PERSONNEL",bw*.18,-bh*.29,bw*.49,bh*.085,ink,"mono");
+  label(ctx,"INTERN",bw*.18,-bh*.04,bw*.48,bh*.2,ink);
+  if (t>.97) {
+    const land=settle((t-.97)/.34);
+    ctx.save(); ctx.translate(bw*.165,bh*.15); ctx.rotate(-.2);
+    ctx.scale(1+(1-land)*.65,1+(1-land)*.65);
+    ctx.fillStyle="#bf3425";rr(ctx,-bw*.27,-bh*.145,bw*.54,bh*.29,4);ctx.fill();
+    label(ctx,"PROMOTED",0,0,bw*.49,bh*.19,paper);
+    ctx.restore();
+  }
+  ctx.restore();
+  label(ctx,"S O L   0 1    /    0 5 : 5 9",w/2,h*.115,w*.75,unit*.055,gold);
+  headline(ctx,ad.pitch.promotion,w*.5,h*.824,w*.83,tall?h*.078:h*.073);
+}
+
+function argument(ctx: Ctx,w: number,h: number,t: number) {
+  const split = w*(.56-.12*easeInOut((t-1.25)/.45));
+  const jo = t<1.49;
+  ctx.fillStyle="#ab3223";ctx.fillRect(0,0,w,h);
+  rays(ctx,w*.23,h*.5,w+h,t*.08,"#eb5e2e");
+  ctx.save();ctx.beginPath();ctx.moveTo(split+w*.07,0);ctx.lineTo(w,0);ctx.lineTo(w,h);ctx.lineTo(split-w*.07,h);ctx.closePath();ctx.clip();
+  ctx.fillStyle="#15434c"; ctx.fillRect(0,0,w,h);
+  rays(ctx,w*.77,h*.5,w+h,-t*.08,"#246570");
+  ctx.restore();
+  const scale = Math.min(w*.68,h*.63);
+  actor(ctx,"crew-jo.png",w*.245,h*.72,scale*(jo?1:.85));
+  actor(ctx,"crew-marcus.png",w*.755,h*.72,scale*(jo?.85:1));
+  ctx.fillStyle=ink;ctx.fillRect(0,h*.649,w,h*.36);
+  stripe(ctx,w,h*.65,h*.009);
+  label(ctx,jo ? "JO   /   NIGHT SHIFT" : "MARCUS   /   SUPPLIES",w*.5,h*.733,w*.74,h*.044,gold);
+  headline(ctx,jo ? ad.pitch.jo : ad.pitch.marcus,w*.5,h*.853,w*.835,h*.076);
+}
+
+function evidence(ctx: Ctx,w: number,h: number,t: number) {
+  still(ctx,w,h,"kitchen.jpg",.51,1.1+t*.05);
+  ctx.fillStyle="#17132bb5";ctx.fillRect(0,0,w,h);
+  const unit = Math.min(w,h);
+  const x = w*(.35+.28*easeOut(t/2));
+  light(ctx,x,h*.3,unit*.31,"#ffc764",.57);
+  drawContestant(ctx,"wick.png",w*.23,h*.735,unit*.43,"watch",t,t,1);
+  if(t>.5) drawPimm(ctx,w*.77,h*.735,unit*.33*easeOut((t-.5)/.55),"lean",t,t,false);
+  const bw=Math.min(w*.7,h*.63), bh=unit*.315;
+  ctx.fillStyle=paper;rr(ctx,(w-bw)/2,h*.126,bw,bh,5);ctx.fill();
+  label(ctx,"KITCHEN    /    06:00",w*.5,h*.126+bh*.2,bw*.86,bh*.135,ink,"mono");
+  label(ctx,"CREW ON SHIFT    08",w*.5,h*.126+bh*.49,bw*.86,bh*.157,ink,"mono");
+  label(ctx,"PLATES SERVED    09",w*.5,h*.126+bh*.77,bw*.86,bh*.157,"#ba3021","mono");
+  ctx.fillStyle=ink;ctx.fillRect(0,h*.713,w,h*.3);
+  headline(ctx,ad.pitch.mystery,w*.5,h*.83,w*.8,h*.085,gold);
+}
+
+export function billboardScene(start: number): Scene {
   return {
-    id: `billboard-${startedAt}`,
-    draw(ctx, w, h, now) {
-      const t = (now - startedAt) / 1000;
-      const clock = now / 1000;
-      let index = BEATS.findIndex((at, i) => t >= at && t < (BEATS[i + 1] ?? Infinity));
-      if (index < 0) index = 0;
-      const local = t - (BEATS[index] ?? 0);
-      beat(ctx, w, h, index, local, clock);
-      // Fade through the projector's shutter without double-exposing two captions.
-      const toNext = (BEATS[index + 1] ?? Infinity) - t;
-      const edge = Math.min(index > 0 ? local : Infinity, toNext);
-      if (edge < CUT_SECONDS) {
-        ctx.fillStyle = `rgba(24, 12, 22, ${1 - easeInOut(edge / CUT_SECONDS)})`;
-        ctx.fillRect(0, 0, w, h);
+    id:`billboard-${start}`,
+    draw(ctx,w,h,now) {
+      const ms = clamp(now-start,0,BILLBOARD_MS);
+      const i = cuts.findLastIndex(at=>at<=ms);
+      const t = (ms-cuts[i]!)/1000;
+      if (i===1) promotion(ctx,w,h,t);
+      else if (i===2) argument(ctx,w,h,t);
+      else if (i===3) evidence(ctx,w,h,t);
+      else brand(ctx,w,h,t,i===4);
+      // A quick diagonal shutter between shots leaves the captions unobscured.
+      if (i && t<.22) {
+        const x = (1-easeInOut(t/.22))*w*1.25;
+        ctx.fillStyle=orange; ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(x,0);
+        ctx.lineTo(x-w*.25,h);ctx.lineTo(0,h);ctx.fill();
       }
       return true;
     },

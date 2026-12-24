@@ -1,3 +1,4 @@
+import { showClock } from "../game/timeline";
 import { useEffect, useState } from "react";
 import { CLOSE_AT_MS } from "../broadcast/billboard";
 import { sfx } from "../audio/sfx";
@@ -8,7 +9,7 @@ import { prefersReducedMotion } from "../tv/reducedMotion";
 const LEAD_IN_MS = 250;
 const BEAT_MS = 420;
 /** The last thing you see before the quiz, so it gets time to land. */
-const BUMPER_MS = 2200;
+const BUMPER_MS = 1400;
 const COUNTS = [3, 2, 1];
 export const LEADER_MS = LEAD_IN_MS + BEAT_MS * COUNTS.length + BUMPER_MS;
 
@@ -24,24 +25,24 @@ export function FilmLeader() {
       return;
     }
     const timers = COUNTS.map((_, i) =>
-      window.setTimeout(() => {
+      showClock.after(() => {
         setIndex(i);
         sfx.countdown(false);
       }, LEAD_IN_MS + i * BEAT_MS),
     );
     timers.push(
-      window.setTimeout(() => setClosing(true), LEADER_MS + CLOSE_AT_MS + 700),
-      window.setTimeout(() => {
+      showClock.after(() => setClosing(true), LEADER_MS + CLOSE_AT_MS + 380),
+      showClock.after(() => {
         setIndex(COUNTS.length);
         sfx.press();
       }, LEAD_IN_MS + COUNTS.length * BEAT_MS),
       // Then a word from tonight's sponsor.
-      window.setTimeout(() => {
+      showClock.after(() => {
         setIndex(COUNTS.length + 1);
         sfx.dial();
       }, LEAD_IN_MS + COUNTS.length * BEAT_MS + BUMPER_MS),
     );
-    return () => timers.forEach(clearTimeout);
+    return () => timers.forEach(cancel => cancel());
   }, []);
 
   // The picture is drawn by the broadcast (scenes.ts); this keeps time and sound.

@@ -2,7 +2,7 @@ import { portfolio } from "../content/portfolio";
 import { openingSponsor } from "../content/sponsor";
 
 /**
- * The credits roll in the picture (scenes.ts). Here they are as text, for
+ * The TV shows three still cards (network.ts). Here they are as text, for
  * screen readers, with the links.
  */
 export function Credits() {

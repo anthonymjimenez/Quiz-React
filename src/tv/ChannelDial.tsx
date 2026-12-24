@@ -5,7 +5,6 @@ const STEP = 360 / stations.length;
 
 interface ChannelDialProps {
   value: number;
-  disabled: boolean;
   onChange: (index: number) => void;
 }
 
@@ -13,7 +12,7 @@ interface ChannelDialProps {
  * A detented rotary dial. The numbers are native radio buttons, so arrow keys
  * and screen readers just work. The knob can also be clicked or dragged.
  */
-export function ChannelDial({ value, disabled, onChange }: ChannelDialProps) {
+export function ChannelDial({ value, onChange }: ChannelDialProps) {
   // Rotation accumulates, so going from the last channel to the first turns one click forward.
   const [rotation, setRotation] = useState(value * STEP);
   const previous = useRef(value);
@@ -36,14 +35,14 @@ export function ChannelDial({ value, disabled, onChange }: ChannelDialProps) {
   };
 
   return (
-    <fieldset className="dial" disabled={disabled}>
+    <fieldset className="dial">
       <legend className="engraved dial__legend">Channel</legend>
       <div className="dial__face">
         {stations.map((station, index) => (
-          <label key={station.number} className="dial__stop" style={{ "--a": `${index * STEP}deg` } as React.CSSProperties}>
+          <label key={station.number} title={station.title} className="dial__stop" style={{ "--a": `${index * STEP}deg` } as React.CSSProperties}>
             <input type="radio" name="channel" checked={value === index} onChange={() => onChange(index)} />
             <span aria-hidden="true">{station.number}</span>
-            <span className="sr-only">Channel {station.number}</span>
+            <span className="sr-only">Channel {station.number} · {station.title}</span>
           </label>
         ))}
         <div
@@ -51,12 +50,11 @@ export function ChannelDial({ value, disabled, onChange }: ChannelDialProps) {
           className="knob"
           aria-hidden="true"
           onPointerDown={(event) => {
-            if (disabled) return;
             event.currentTarget.setPointerCapture(event.pointerId);
             drag.current.moved = false;
           }}
           onPointerMove={(event) => {
-            if (disabled || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
             const next = channelAt(event);
             if (next !== value) {
               drag.current.moved = true;
@@ -64,7 +62,7 @@ export function ChannelDial({ value, disabled, onChange }: ChannelDialProps) {
             }
           }}
           onPointerUp={() => {
-            if (!disabled && !drag.current.moved) onChange((value + 1) % stations.length);
+            if (!drag.current.moved) onChange((value + 1) % stations.length);
           }}
         >
           <div className="knob__skirt" style={{ transform: `rotate(${rotation}deg)` }}>

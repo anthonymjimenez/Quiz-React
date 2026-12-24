@@ -66,38 +66,3 @@
   inset: 0;
   cursor: pointer;
 }
-
-@media (max-width: 1000px) and (orientation: portrait) {
-  .apron .apron__row {
-    gap: 12px;
-    padding: 3px;
-    flex-wrap: nowrap;
-  }
-  .apron .apron__status { display: none; }
-  .apron .quiet-button,
-  .apron .start {
-    min-width: 0;
-    padding-inline: 5px;
-    flex: 1 1 0;
-    justify-content: center;
-    min-height: 44px;
-    font-size: clamp(10px, 2.85vw, 14px);
-    letter-spacing: 0.065em;
-    text-align: center;
-    white-space: nowrap;
-  }
-  .apron .start { flex-grow: 1.15; }
-  .apron .apron__row--intro a { flex: 2 1 0; white-space: normal; }
-  .quiet-button[aria-pressed] { gap: 5px; }
-}
-
-@media (orientation: landscape) and (max-height: 570px) {
-  .apron .apron__status { display: none; }
-  .apron .apron__row { gap: 9px; }
-  .apron .quiet-button, .apron .start {
-    font-size: clamp(8px, 2.1vh, 11px);
-    letter-spacing: 0.05em;
-    min-width: 0;
-    padding-inline: 0.9cqw;
-  }
-}

@@ -1,10 +1,8 @@
-import { portfolio } from "../content/portfolio";
-import { openingSponsor } from "../content/sponsor";
 import { episodeTitle } from "../game/episode";
 import { prefersReducedMotion } from "../tv/reducedMotion";
 import type { Rating } from "../game/scoring";
-import { blend, bulb, bulbFrame, cached, clamp, type Ctx, easeInOut, easeOut, fit, fitLines, light, rand, rgba, rr, SANS, type Scene, settle, SHOW } from "./paint";
-import { art, type ArtName, cover } from "./art";
+import { blend, bulbFrame, cached, clamp, type Ctx, easeInOut, easeOut, fit, fitLines, light, rand, rr, SANS, type Scene, settle, SHOW } from "./paint";
+import { art, cover } from "./art";
 import { bubble, drawPimm } from "./host";
 import { drawContestant } from "./contestants";
 import { drawSet } from "./set";
@@ -121,7 +119,7 @@ export function titleScene(channel: number | string): Scene {
 
       // Tonight's episode, on a lit marquee board.
       const bw = w * (tall ? 0.8 : 0.58);
-      const bh = h * 0.15;
+      const bh = Math.min(h * .15, w * .248);
       const bx = (w - bw) / 2;
       const by = h * 0.43;
       rr(ctx, bx, by, bw, bh, 8);
@@ -141,7 +139,7 @@ export function titleScene(channel: number | string): Scene {
 
       // Keep the conversation on the floor, clear of the marquee at every aspect ratio.
       const inset = tall ? 0.21 : 0.16;
-      const height = Math.min(w * 0.41, h * 0.41);
+      const height = Math.min(w * 0.41, h * 0.405);
       const beat = cycle < 3.5 ? 0 : cycle < 6.3 ? 1 : 2;
       const since = cycle - [0.75, 3.5, 6.3][beat]!;
       const wick = beat === 1;
@@ -150,7 +148,7 @@ export function titleScene(channel: number | string): Scene {
       drawContestant(ctx, "wick.png", w * inset, h * 0.98, height * 0.93, wick ? "watch" : beat === 2 ? "lose" : "idle", since, t, 1);
       drawPimm(ctx, w * (1 - inset), h * 0.98, height, beat === 2 ? "cheer" : "wave", Math.max(0, since), t, false, !wick && since > 0 && since < 1);
       if (since > 0 && cycle < 9) {
-        bubble(ctx, w / 2, h * 0.74, tall ? w * 0.37 : w * 0.29, line, since, w * (speaker + (wick ? 0.08 : -0.08)), h * 0.98 - height * 0.45);
+        bubble(ctx, w / 2, h * 0.74, Math.min(tall ? w * 0.37 : w * 0.29,h*.4), line, since, w * (speaker + (wick ? 0.08 : -0.08)), h * 0.98 - height * 0.45);
       }
 
       // The studio audience, in the dark at the front.
@@ -173,7 +171,7 @@ export function titleScene(channel: number | string): Scene {
   };
 }
 
-export const LEADER = { leadIn: 250, beat: 420, counts: 3, bumper: 2200 };
+export const LEADER = { leadIn: 250, beat: 420, counts: 3, bumper: 1400 };
 
 /** Grey film leader counting down, then the show's colour bumper. */
 export function leaderScene(startedAt: number): Scene {
@@ -340,7 +338,7 @@ export function finaleScene(score: number, correct: number, total: number, ratin
   return {
     id: `finale-${startedAt}`,
     draw(ctx, w, h, now) {
-      const ms = now - startedAt;
+      const ms = prefersReducedMotion() ? 4000 : now - startedAt;
       const t = ms / 1000;
       sunburst(ctx, w, h, w / 2, h * 0.42, "#8a1f06", "#e8641f", t * 0.04, 32);
       const counting = clamp((ms - FINALE.drumroll) / FINALE.count);
@@ -393,269 +391,3 @@ export function finaleScene(score: number, correct: number, total: number, ratin
     },
   };
 }
-
-type Credit = { role: string; who: string; portrait?: ArtName; note?: string };
-
-/** The roll. The cast first, with their portraits, then the crew, then the small print. */
-const ROLL: Credit[] = [
-  { role: "Starring", who: "You", portrait: "you.png", note: "the new boss" },
-  { role: "Your host", who: "Pimm", portrait: "pim-idle.png" },
-  { role: "And your rival", who: "Wick", portrait: "wick.png" },
-  { role: "Written, designed & built by", who: portfolio.name },
-  { role: "Broadcast live from", who: "Mars" },
-  { role: "Picture", who: "A 1968 colour signal, in WebGL" },
-  { role: "Soundtrack", who: "Break Room  ·  Code Room" },
-  { role: "Pimm, Wick, the rover & the toaster appear courtesy of", who: openingSponsor.name.join(" ") },
-];
-
-/** How far each part of the roll sits below the one before it, in units of the type size. */
-const CAST_ROW = 4.6;
-const ROW = 3.1;
-const SPONSOR_ROW = 5.4;
-const GAG_ROW = 3.4;
-const ROLL_SECONDS = 16;
-
-/** The night sky over the colony, painted once: the credits roll over it. */
-function creditsSky(ctx: Ctx, w: number, h: number) {
-  const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, "#07061a");
-  sky.addColorStop(0.55, "#1e1438");
-  sky.addColorStop(0.8, "#5a3050");
-  sky.addColorStop(0.9, "#a0606a");
-  sky.addColorStop(1, "#2a1014");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, h);
-  for (let i = 0; i < 120; i++) {
-    ctx.fillStyle = `rgba(255,248,236,${0.25 + rand(i + 500) * 0.7})`;
-    const size = rand(i + 700) > 0.9 ? 1.6 : 1;
-    ctx.fillRect(rand(i + 300) * w, rand(i + 400) * h * 0.8, size, size);
-  }
-  // Earth, a pale blue dot.
-  light(ctx, w * 0.86, h * 0.16, 10, "#8ac0ff", 0.6);
-  ctx.fillStyle = "#cfe6ff";
-  ctx.beginPath();
-  ctx.arc(w * 0.86, h * 0.16, 1.8, 0, Math.PI * 2);
-  ctx.fill();
-  const ridges: [number, string][] = [
-    [0.86, "#5a2a3a"],
-    [0.92, "#2a1218"],
-  ];
-  ridges.forEach(([at, color], k) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    for (let i = 0; i <= 12; i++) ctx.lineTo((i / 12) * w, h * (at - rand(i + k * 31 + 900) * 0.05));
-    ctx.lineTo(w, h);
-    ctx.closePath();
-    ctx.fill();
-  });
-  // The colony's lights along the ridge.
-  for (let i = 0; i < 5; i++) light(ctx, w * (0.12 + i * 0.05), h * 0.9, 6, "#ffd9a0", 0.5);
-  light(ctx, w * 0.78, h * 0.89, 26, "#8aff9a", 0.35);
-}
-
-/** A line of the roll: the role small and spaced, the name big. */
-function creditLine(ctx: Ctx, w: number, y: number, size: number, credit: Credit) {
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  const roleSize = fit(ctx, credit.role.toUpperCase().split("").join(" "), (s) => `800 ${s}px ${SANS}`, w * 0.86, Math.round(size * 0.46), 7);
-  ctx.font = `800 ${roleSize}px ${SANS}`;
-  ctx.fillStyle = "rgba(255,210,170,0.75)";
-  ctx.fillText(credit.role.toUpperCase().split("").join(" "), w / 2, y - size * 0.55);
-  const whoSize = fit(ctx, credit.who, (s) => `900 ${s}px ${SHOW}`, w * 0.86, size, 10);
-  ctx.font = `900 ${whoSize}px ${SHOW}`;
-  ctx.fillStyle = "#fff6dd";
-  ctx.fillText(credit.who, w / 2, y + size * 0.35);
-  if (credit.note) {
-    ctx.font = `italic 600 ${Math.round(size * 0.5)}px ${SHOW}`;
-    ctx.fillStyle = "rgba(255,220,190,0.8)";
-    ctx.fillText(credit.note, w / 2, y + size * 1.1);
-  }
-}
-
-/**
- * The end credits, rolling over the Martian night: the cast with their portraits,
- * the crew, a word from the sponsor, the small print, and then your card, in lights,
- * with Pimm waving goodnight.
- */
-export function creditsScene(startedAt: number): Scene {
-  const still = prefersReducedMotion();
-  return {
-    id: `credits-${startedAt}`,
-    draw(ctx, w, h, now) {
-      const t = (now - startedAt) / 1000;
-      const tall = h > w;
-      ctx.drawImage(cached(`credits-sky-${w}x${h}`, w, h, (c) => creditsSky(c, w, h)), 0, 0);
-      // Phobos, crossing the sky while the credits roll.
-      const orbit = (t / 40) % 1;
-      const px = w * (0.1 + orbit * 0.8);
-      const py = h * (0.34 - Math.sin(orbit * Math.PI) * 0.2);
-      const moon = ctx.createRadialGradient(px - 3, py + 2, 0, px, py, 9);
-      moon.addColorStop(0, "#ded2c4");
-      moon.addColorStop(1, "#4a4048");
-      ctx.fillStyle = moon;
-      ctx.beginPath();
-      ctx.ellipse(px, py, 8, 6, 0.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      const size = Math.round(Math.min(h * 0.058, w * 0.066));
-      // Where everything sits on the roll, from its top.
-      const logoAt = 0;
-      let y = size * 3.4;
-      const rows = ROLL.map((credit) => {
-        const at = y;
-        y += (credit.portrait ? CAST_ROW : ROW) * size;
-        return at;
-      });
-      const sponsorAt = y + size * 0.6;
-      y += SPONSOR_ROW * size;
-      const gagAt = y;
-      y += GAG_ROW * size;
-      // The whole roll passes in about sixteen seconds, then your card.
-      const rollLength = y + h;
-      const speed = rollLength / ROLL_SECONDS;
-      const offset = still ? rollLength : Math.min(t * speed, rollLength);
-
-      ctx.save();
-      ctx.translate(0, h - offset);
-      neonLogo(ctx, w / 2, logoAt + size * 0.8, Math.round(size * 1.9), 99, t);
-      ROLL.forEach((credit, i) => {
-        const ry = rows[i] ?? 0;
-        if (ry + h - offset < -size * 4 || ry + h - offset > h + size * 4) return;
-        if (credit.portrait) {
-          // The cast, each with their picture beside their name.
-          const image = art(credit.portrait);
-          if (image) {
-            const ph = size * 3.2;
-            const pw = ph * (image.naturalWidth / image.naturalHeight);
-            const side = i % 2 ? 1 : -1;
-            const x = w / 2 + side * Math.min(w * 0.3, size * 5.2);
-            const bob = Math.sin(t * 2 + i) * size * 0.06;
-            light(ctx, x, ry + size * 0.2, ph * 0.5, "#ffcf9a", 0.18);
-            ctx.drawImage(image, x - pw / 2, ry - ph * 0.55 + bob, pw, ph);
-          }
-        }
-        creditLine(ctx, w, ry, size, credit);
-      });
-
-      // A word from our sponsor: the game, in its own orange.
-      const cw = Math.min(w * 0.8, size * 15);
-      const ch = size * 3.8;
-      const cx = (w - cw) / 2;
-      const cy = sponsorAt - size * 0.6;
-      rr(ctx, cx, cy, cw, ch, size * 0.6);
-      ctx.fillStyle = "rgba(30,12,20,0.82)";
-      ctx.fill();
-      ctx.strokeStyle = "#f26a1b";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(255,210,170,0.8)";
-      ctx.font = `800 ${Math.round(size * 0.42)}px ${SANS}`;
-      ctx.fillText("B R O U G H T   T O   Y O U   B Y", w / 2, cy + ch * 0.18);
-      const brand = fit(ctx, openingSponsor.name.join(" "), (s) => `900 ${s}px ${SANS}`, cw * 0.86, size, 10);
-      ctx.font = `900 ${brand}px ${SANS}`;
-      ctx.fillStyle = "#fffaf2";
-      ctx.fillText(openingSponsor.name.join(" "), w / 2, cy + ch * 0.45);
-      const pill = Math.round(size * 0.46);
-      ctx.font = `900 ${pill}px ${SANS}`;
-      const label = openingSponsor.url ? "BETA OPEN NOW · LINK BELOW" : "BETA OPEN NOW · COME AND PLAY";
-      const pw2 = ctx.measureText(label).width + pill * 2;
-      rr(ctx, w / 2 - pw2 / 2, cy + ch * 0.62, pw2, pill * 2, pill);
-      ctx.fillStyle = "#f26a1b";
-      ctx.fill();
-      ctx.fillStyle = "#fffaf2";
-      ctx.fillText(label, w / 2, cy + ch * 0.62 + pill);
-
-      // The small print.
-      ctx.font = `italic 600 ${Math.round(size * 0.52)}px ${SHOW}`;
-      ctx.fillStyle = "rgba(255,230,205,0.7)";
-      ctx.fillText("No toast was harmed in the making of this programme.", w / 2, gagAt, w * 0.9);
-      ctx.font = `800 ${Math.round(size * 0.36)}px ${SANS}`;
-      ctx.fillStyle = "rgba(255,210,170,0.5)";
-      ctx.fillText("K M R S   ·   C H A N N E L   4   ·   M A R S", w / 2, gagAt + size * 1.1);
-      ctx.restore();
-
-      // The final card: your name, in lights, and Pimm waving goodnight.
-      const arrive = still ? 1 : easeOut((offset - rollLength + h * 0.15) / (h * 0.15));
-      if (arrive > 0) {
-        ctx.globalAlpha = arrive;
-        const fw = w * (tall ? 0.86 : 0.62);
-        const fh = h * 0.42;
-        const fx = tall ? (w - fw) / 2 : w * 0.08;
-        const fy = (h - fh) / 2 - h * 0.06;
-        rr(ctx, fx, fy, fw, fh, 10);
-        ctx.fillStyle = "rgba(27,13,18,0.94)";
-        ctx.fill();
-        bulbFrame(ctx, fx - 6, fy - 6, fw + 12, fh + 12, 14, 2.2, (i) => ((i + Math.floor(t * 2.5)) % 3 ? 0.95 : 0.3));
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#fff6dd";
-        const nameSize = fit(ctx, portfolio.name, (s) => `900 ${s}px ${SHOW}`, fw * 0.86, Math.round(fh * 0.24), 12);
-        ctx.font = `900 ${nameSize}px ${SHOW}`;
-        ctx.fillText(portfolio.name, fx + fw / 2, fy + fh * 0.28);
-        ctx.fillStyle = "#f5b301";
-        ctx.font = `800 ${Math.round(fh * 0.075)}px ${SANS}`;
-        ctx.fillText(portfolio.role.toUpperCase().split("").join(" "), fx + fw / 2, fy + fh * 0.48);
-        const pitch = fitLines(ctx, portfolio.pitch, (s) => `italic 600 ${s}px ${SHOW}`, fw * 0.82, 3, Math.round(fh * 0.075), 8);
-        ctx.font = `italic 600 ${pitch.size}px ${SHOW}`;
-        ctx.fillStyle = "rgba(255,246,221,0.85)";
-        pitch.lines.forEach((line, i) => ctx.fillText(line, fx + fw / 2, fy + fh * 0.66 + i * pitch.size * 1.2));
-        ctx.globalAlpha = 1;
-        const since = still ? 2 : Math.max(0, t - ROLL_SECONDS);
-        if (arrive >= 1 || still) {
-          const pimmH = h * (tall ? 0.26 : 0.46);
-          const pimmX = tall ? w * 0.78 : w * 0.84;
-          const rise = still ? 1 : settle(since / 0.7);
-          const floor = h * 1.02 + (1 - rise) * pimmH;
-          drawPimm(ctx, pimmX, floor, pimmH, "wave", since, t, false, since > 0.8 && since < 1.8, [-0.5, 0]);
-          if (since > 0.8) bubble(ctx, pimmX - pimmH * 0.1, floor - pimmH * 1.12, tall ? w * 0.4 : w * 0.24, "Thanks for watching!", since - 0.8, pimmX - pimmH * 0.08, floor - pimmH * 0.9);
-        }
-      }
-      return true;
-    },
-  };
-}
-
-/** Colour bars, with the station's plate: off the air. */
-export function barsScene(): Scene {
-  return {
-    id: "bars",
-    draw(ctx, w, h) {
-      const bars = ["#c0c0c0", "#c0c000", "#00c0c0", "#00c000", "#c000c0", "#c00000", "#0000c0"];
-      bars.forEach((color, i) => {
-        ctx.fillStyle = color;
-        ctx.fillRect((i * w) / 7, 0, w / 7 + 1, h * 0.68);
-      });
-      ["#0000c0", "#131313", "#c000c0", "#131313", "#00c0c0", "#131313", "#c0c0c0"].forEach((color, i) => {
-        ctx.fillStyle = color;
-        ctx.fillRect((i * w) / 7, h * 0.68, w / 7 + 1, h * 0.08);
-      });
-      ctx.fillStyle = "#101010";
-      ctx.fillRect(0, h * 0.76, w, h);
-      rr(ctx, w * 0.3, h * 0.82, w * 0.4, h * 0.12, 5);
-      ctx.fillStyle = "#eeeeee";
-      ctx.fill();
-      ctx.fillStyle = "#111";
-      ctx.font = `900 ${Math.round(h * 0.06)}px ${SANS}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("K M R S", w / 2, h * 0.88);
-      return false;
-    },
-  };
-}
-
-/** Nothing on this channel at all: black, which the receiver fills with snow. */
-export function blankScene(id = "blank"): Scene {
-  return {
-    id,
-    draw(ctx, w, h) {
-      ctx.fillStyle = "#000";
-      ctx.fillRect(0, 0, w, h);
-      return false;
-    },
-  };
-}
-
-void bulb;
-void rgba;

@@ -1,3 +1,4 @@
+import { showClock } from "../game/timeline";
 import { useEffect, useRef, useState } from "react";
 import { sfx } from "../audio/sfx";
 import { ratingFor, summarize } from "../game/scoring";
@@ -13,12 +14,10 @@ const CREDITS_AFTER_MS = 5000;
 
 export function FinaleScreen({
   state,
-  power,
   onRevealed,
   onFinished,
 }: {
   state: ResultsState;
-  power: boolean;
   onRevealed: () => void;
   onFinished: () => void;
 }) {
@@ -32,11 +31,11 @@ export function FinaleScreen({
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
     if (step === "verdict") return;
-    const count = setTimeout(() => setStep("counting"), DRUMROLL_MS);
-    const verdict = setTimeout(() => setStep("verdict"), DRUMROLL_MS + COUNT_MS);
+    const count = showClock.after(() => setStep("counting"), DRUMROLL_MS);
+    const verdict = showClock.after(() => setStep("verdict"), DRUMROLL_MS + COUNT_MS);
     return () => {
-      clearTimeout(count);
-      clearTimeout(verdict);
+      count();
+      verdict();
     };
     // Runs once, when the finale comes on.
   }, []);
@@ -47,12 +46,12 @@ export function FinaleScreen({
     callbacks.current.onRevealed();
   }, [step, rating.tier]);
 
-  // The credits roll on by themselves. They wait if the set is off, and get their full hold when it comes back on.
+  // The credits roll on by themselves. The station clock holds the remaining time during a channel change.
   useEffect(() => {
-    if (step !== "verdict" || !power) return;
-    const next = setTimeout(() => callbacks.current.onFinished(), CREDITS_AFTER_MS);
-    return () => clearTimeout(next);
-  }, [step, power]);
+    if (step !== "verdict") return;
+    const next = showClock.after(() => callbacks.current.onFinished(), CREDITS_AFTER_MS);
+    return () => next();
+  }, [step]);
 
   const revealed = step === "verdict";
 
