@@ -9,6 +9,7 @@ import "./styles/picture.css";
 import "./styles/show.css";
 import "./styles/set.css";
 import "./styles/broadcast.css";
+import "./styles/portable.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";

@@ -27,12 +27,19 @@ const authored: Authored[] = [
   { prompt: "NASA’s rover that landed in 2012?", correct: "Curiosity", wrongAnswers: ["Voyager", "Hubble", "Apollo"], points: 500, look: "pimm" },
 ];
 
+const encore: Authored[] = [
+  { prompt: "Which star lights up Ares Station?", correct: "The Sun", wrongAnswers: ["Sirius", "Polaris", "Vega"], points: 100, look: "dome" },
+  { prompt: "Which planet has the famous rings?", correct: "Saturn", wrongAnswers: ["Mars", "Mercury", "Earth"], points: 200, look: "tangerine" },
+  { prompt: "Which of these is a moon of Mars?", correct: "Phobos", wrongAnswers: ["Europa", "Titan", "Io"], points: 300, look: "violet" },
+  { prompt: "What gives Martian dust its red hue?", correct: "Iron oxide", wrongAnswers: ["Gold", "Copper", "Sulfur"], points: 500, look: "magenta" },
+];
+
 /** One station break, at the halfway mark, so the commercial gets room to breathe. */
 export const BREAKS_AFTER_ROUND = [2];
 
 /** A fresh running order for the answers. The questions themselves are always in this order. */
-export function prepareEpisode(): Question[] {
-  return authored.map(({ wrongAnswers, look, ...question }, i) => ({
+export function prepareEpisode(episode = 0): Question[] {
+  return (episode % 2 ? encore : authored).map(({ wrongAnswers, look, ...question }, i) => ({
     ...question,
     id: `q${i + 1}`,
     look: looks[look] as Look,
@@ -47,20 +54,20 @@ export const sponsors = [
   { id: "perk", brand: "Percolux", what: "Low-Gravity Coffee Maker", line: "Error-free coffee.* (*Almost.)", price: "Only 79 credits" },
 ];
 
-export type Station =
-  | { number: number | "U"; kind: "show" | "snow" | "bars" }
-  | { number: number | "U"; kind: "ad"; sponsor: number };
+export type Station = { number: number | "U"; title: string; glow: string } & (
+  | { kind: "weather" | "show" | "camera" | "wire" | "trailer" }
+  | { kind: "ad"; sponsor: number }
+);
 
-/** The dial is a toy. The show is only on Channel 4, and Start always finds it. */
 export const stations: Station[] = [
-  { number: 2, kind: "snow" },
-  { number: 4, kind: "show" },
-  { number: 5, kind: "bars" },
-  { number: 7, kind: "ad", sponsor: 0 },
-  { number: 9, kind: "snow" },
-  { number: 11, kind: "ad", sponsor: 1 },
-  { number: 13, kind: "ad", sponsor: 2 },
-  { number: "U", kind: "snow" },
+  { number: 2, kind: "weather", title: "Dust report", glow: "#e07a3a" },
+  { number: 4, kind: "show", title: "Pimm’s Quiz", glow: "#eb6f43" },
+  { number: 5, kind: "camera", title: "Habitat CCTV", glow: "#60b8a4" },
+  { number: 7, kind: "ad", sponsor: 0, title: "Trundle Motors", glow: "#ed9349" },
+  { number: 9, kind: "wire", title: "Perfect AI", glow: "#ad98ef" },
+  { number: 11, kind: "ad", sponsor: 1, title: "Toast-O-Matic", glow: "#ffb454" },
+  { number: 13, kind: "ad", sponsor: 2, title: "Percolux", glow: "#ff8253" },
+  { number: "U", kind: "trailer", title: "Ares recruitment", glow: "#ef673a" },
 ];
 
 export const SHOW_STATION = stations.findIndex((station) => station.kind === "show");

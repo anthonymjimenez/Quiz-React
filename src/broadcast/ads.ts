@@ -1,35 +1,25 @@
+import { gold, headline, ink, label, paper, rays, stripe } from "./graphics";
 import { sponsors } from "../game/episode";
 import { art, type ArtName, cover } from "./art";
 import { bubble, drawPimm } from "./host";
-import { blend, cached, clamp, type Ctx, easeInOut, easeOut, fit, fitLines, light, rand, rgba, rr, SANS, type Scene, settle, SHOW } from "./paint";
+import { blend, cached, clamp, type Ctx, easeInOut, easeOut, fit, SHOW, light, rand, rr, SANS, type Scene, settle } from "./paint";
 
-const BOUNCE_STEP_S = 0.4;
-const BOUNCE_DELAY_S = 1.8;
-
-/**
- * The commercials: products from the habitat of The Last Dev Team on Mars, sold the
- * way 1968 sold anything. Each film is four beats: a close-up of the problem (or
- * the product), the product itself, its big moment, and a long end card with a
- * jingle and a bouncing ball. Shots dissolve into each other on a faded print.
- */
-
-export const AD_BEATS = [3400, 4300, 3400, 6800];
+// Three fast product shots and a printed offer. The same film runs on the dial.
+export const AD_BEATS = [2400, 2250, 3000, 3400];
 export const AD_MS = AD_BEATS.reduce((total, ms) => total + ms, 0);
 export const AD_AT = AD_BEATS.map((_, i) => AD_BEATS.slice(0, i).reduce((total, ms) => total + ms, 0));
-const DISSOLVE = 0.7;
 
 type Id = "rover" | "toast" | "perk";
 
-const LOOK: Record<Id, { sweep: string; floor: string; spot: string; accent: string; ink: string }> = {
-  rover: { sweep: "#b4582c", floor: "#3a1608", spot: "#ffe0c0", accent: "#e2693a", ink: "#4a1608" },
-  toast: { sweep: "#8a5a4e", floor: "#2a1610", spot: "#fff0dc", accent: "#3fb6a8", ink: "#3a1a10" },
-  perk: { sweep: "#5a3a4e", floor: "#1a0e16", spot: "#ffe6cc", accent: "#f5b301", ink: "#3a1a20" },
+const LOOK = {
+  rover: { base: "#ad321e", ray: "#db542d", promise: "Six wheels. No roads.", terms: "Fuel sold separately. So is the road." },
+  toast: { base: "#075254", ray: "#118485", promise: "Breakfast at escape velocity.", terms: "Bread requires clearance from Marcus." },
+  perk: { base: "#64294d", ray: "#a43c62", promise: "The night shift in a cup.", terms: "Sleep sold separately." },
 };
-
 const CAPTIONS: Record<Id, [string, string, string]> = {
-  rover: ["Six wheels. Zero roads. One whole planet.", "The Trundle Rover. Crew of one.", "Goes where the road isn’t."],
-  toast: ["Smoke alarm for breakfast. Again?", "Toast-O-Matic. Built for the crew.", "In a third of a g, toast goes further."],
-  perk: ["ERR −1 before your first coffee?", "Percolux. Crew-rated chrome.", "It perks in any gravity."],
+  rover: ["Missed the last shuttle?", "Meet your new commute.", "Zero traffic. One whole planet."],
+  toast: ["Smoke alarm for breakfast?", "Meet the Toast-O-Matic.", "Catch it while it’s hot."],
+  perk: ["Another 06:00 emergency?", "Percolux. On call all night.", "Even Okafor drinks it."],
 };
 
 // ---------- The models: chrome, turned on a lathe and lit like a 1968 pack shot ----------
@@ -376,16 +366,6 @@ function kitchen(ctx: Ctx, w: number, h: number, name: ArtName = "kitchen.jpg") 
   ctx.drawImage(layer, 0, 0);
 }
 
-/** One sung syllable per note. "~" joins a word sung in two notes; "-" is a real hyphen. */
-export const LYRICS: Record<Id, string[]> = {
-  rover: ["Trun~", "dle", "Ro~", "ver", "rolls!"],
-  toast: ["Toast-", "O-", "Ma~", "tic", "pops!"],
-  perk: ["Per~", "co~", "lux", "per~", "fect!"],
-};
-
-const sungText = (word: string) => (word.endsWith("~") ? word.slice(0, -1) : word);
-const joins = (word: string) => word.endsWith("~") || word.endsWith("-");
-
 /** A photograph from the habitat, drifting slowly, as a rostrum camera would film it. */
 function photo(ctx: Ctx, w: number, h: number, name: ArtName, fx: number, fy: number, zoom: number) {
   const image = art(name);
@@ -426,15 +406,9 @@ function caption(ctx: Ctx, w: number, h: number, text: string, alpha: number) {
   ctx.globalAlpha = alpha;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const { size, lines } = fitLines(ctx, text, (s) => `italic 700 ${s}px ${SHOW}`, w * 0.86, 2, Math.round(h * 0.075), 10);
-  ctx.font = `italic 700 ${size}px ${SHOW}`;
-  lines.forEach((line, i) => {
-    const y = h * 0.86 + (i - (lines.length - 1) / 2) * size * 1.1;
-    ctx.fillStyle = "rgba(10,6,4,0.75)";
-    ctx.fillText(line, w / 2 + 1.5, y + 2);
-    ctx.fillStyle = "#fffaf0";
-    ctx.fillText(line, w / 2, y);
-  });
+  ctx.fillStyle = "#14101ee6";
+  ctx.fillRect(0,h*.766,w,h*.24);
+  headline(ctx,text,w/2,h*.872,w*.83,h*.064);
   ctx.globalAlpha = 1;
 }
 
@@ -452,14 +426,14 @@ function beat(ctx: Ctx, w: number, h: number, id: Id, beatIndex: number, t: numb
   // The appliances open on the problem (the habitat's own photo), then reveal the product.
   const index = id !== "rover" && beatIndex < 2 ? 1 - beatIndex : beatIndex;
   const tall = h > w;
-  const floor = h * 0.74;
-  const size = tall ? h * 0.34 : h * 0.5;
+  const floor = h * 0.725;
+  const size = Math.min(w*.49,h*.5);
   if (index === 0) {
     // The close-up: the chrome (or the rover's paint) drifting past the lens, the habitat behind.
     if (id === "rover") {
       kitchen(ctx, w, h, "rover-bay.jpg");
       ctx.save();
-      const zoom = 2.6 - t * 0.1;
+      const zoom = 2.45 - easeOut(t/2.3)*1.25;
       ctx.translate(w / 2, h / 2);
       ctx.scale(zoom, zoom);
       ctx.translate(-w / 2 + (t - 1.7) * 8, -h * 0.5);
@@ -468,7 +442,7 @@ function beat(ctx: Ctx, w: number, h: number, id: Id, beatIndex: number, t: numb
     } else {
       kitchen(ctx, w, h);
       ctx.save();
-      const zoom = 2.5 - t * 0.12;
+      const zoom = 2.55 - easeOut(t/2.2)*1.33;
       const fy = id === "toast" ? floor - size * 0.28 : floor - size * 0.45;
       ctx.translate(w / 2, h / 2);
       ctx.scale(zoom, zoom);
@@ -477,7 +451,7 @@ function beat(ctx: Ctx, w: number, h: number, id: Id, beatIndex: number, t: numb
       ctx.restore();
       light(ctx, w * (0.15 + t * 0.22), h * 0.4, w * 0.2, "#ffffff", 0.3);
     }
-    caption(ctx, w, h, id === "rover" ? CAPTIONS[id][0] : CAPTIONS[id][1], easeOut((t - 0.5) / 0.8) * (1 - easeOut((t - 2.8) / 0.5)));
+    caption(ctx, w, h, id === "rover" ? CAPTIONS[id][0] : CAPTIONS[id][1], easeOut((t - 0.13) / 0.4) * (1 - easeOut((t - 2.8) / 0.5)));
   } else if (index === 1) {
     // The problem, in the habitat's own pictures; or the rover, on the turntable in its bay.
     if (id === "rover") {
@@ -494,13 +468,13 @@ function beat(ctx: Ctx, w: number, h: number, id: Id, beatIndex: number, t: numb
       const sinks = easeOut((t - 0.3) / 0.6);
       drawPimm(ctx, tall ? w * 0.2 : w * 0.15, h * 1.02 + (1 - sinks) * pimmH * 0.6, pimmH, "slump", t - 0.3, clock, false, false, [0.9, -0.3], t < 0.9 ? "shocked" : "sad");
     }
-    caption(ctx, w, h, id === "rover" ? CAPTIONS[id][1] : CAPTIONS[id][0], easeOut((t - 0.6) / 0.8) * (1 - easeOut((t - 3.6) / 0.5)));
+    caption(ctx, w, h, id === "rover" ? CAPTIONS[id][1] : CAPTIONS[id][0], easeOut((t - 0.15) / 0.42) * (1 - easeOut((t - 3.6) / 0.5)));
   } else if (index === 2) {
     // The moment, on Mars: the rover heads out into the dusk; the toast floats; the steam takes its time.
     if (id === "rover") {
       photo(ctx, w, h, "mars-wide.jpg", 0.35 + t * 0.03, 0.6, 1.35);
-      const x = -w * 0.2 + easeInOut(t / 3.2) * w * 1.3;
-      const base = h * 0.86 + Math.sin(t * 14) * 1.5;
+      const x = -w * 0.2 + easeInOut(t / 3) * w * 1.3;
+      const base = h * 0.735 + Math.sin(t * 14) * 1.5;
       for (let i = 0; i < 14; i++) {
         const age = (t * 3 + i * 0.3) % 1.2;
         ctx.fillStyle = `rgba(210,140,100,${0.35 * (1 - age / 1.2)})`;
@@ -525,133 +499,42 @@ function beat(ctx: Ctx, w: number, h: number, id: Id, beatIndex: number, t: numb
       if (since > 0.9) bubble(ctx, pimmX - pimmH * 0.1, floor - pimmH * 1.12, tall ? w * 0.4 : w * 0.26, id === "toast" ? "It floats!" : "Ahh. Perfect.", since - 0.9, pimmX - pimmH * 0.12, floor - pimmH * 0.88);
       if (id === "toast" && t > 0.5 && t < 1.2) for (let i = 0; i < 6; i++) light(ctx, px + (rand(i) - 0.5) * w * 0.25, floor - size * 0.5 - rand(i + 4) * h * 0.1, 9, "#fff6d0", 0.7);
     }
-    caption(ctx, w, h, CAPTIONS[id][2], easeOut((t - 0.8) / 0.8));
+    caption(ctx, w, h, CAPTIONS[id][2], easeOut((t - 0.18) / 0.45));
   } else {
-    // The end card: the model, its name, its jingle and its price.
-    kitchen(ctx, w, h, id === "rover" ? "rover-bay.jpg" : "kitchen.jpg");
-    ctx.fillStyle = rgba(look.floor, 0.55);
-    ctx.fillRect(0, 0, w, h);
-    const pool = ctx.createRadialGradient(tall ? w / 2 : w * 0.3, h * 0.55, 0, tall ? w / 2 : w * 0.3, h * 0.55, w * 0.42);
-    pool.addColorStop(0, rgba(look.spot, 0.45));
-    pool.addColorStop(1, rgba(look.spot, 0));
-    ctx.fillStyle = pool;
-    ctx.fillRect(0, 0, w, h);
-    const px = tall ? w / 2 : w * 0.3;
-    const arrive = easeOut((t - 0.2) / 1.2);
-    const heroSize = tall ? h * 0.3 : h * 0.46;
-    const baseY = tall ? h * 0.5 : floor;
+    const sponsor = sponsors.find(s=>s.id===id)!;
+    const unit = Math.min(w,h);
+    ctx.fillStyle = look.base; ctx.fillRect(0,0,w,h);
+    rays(ctx,w*.5,h*.52,w+h,t*.09,look.ray);
+    label(ctx,"A R E S   •   C O M P A N Y   S T O R E",w/2,h*.098,w*.78,h*.034,paper);
+    const reveal = settle(t/.48);
     ctx.save();
-    ctx.globalAlpha = arrive;
-    ctx.translate(0, (1 - arrive) * 12);
-    onFloor(ctx, px, baseY, heroSize, () => product(ctx, id, px, baseY, heroSize, t, id === "perk" ? 0.6 : id === "toast" ? 0.3 : 0));
+    ctx.translate(w/2,h*.232); ctx.rotate(-.06); ctx.scale(reveal,reveal);
+    label(ctx,sponsor.brand,2,4,w*.82,h*.136,ink,"title");
+    label(ctx,sponsor.brand,0,0,w*.82,h*.136,paper,"title");
     ctx.restore();
-    const glint = clamp((t - 1.3) / 1.4);
-    if (glint > 0 && glint < 1) light(ctx, px - heroSize * 0.4 + glint * heroSize * 0.8, baseY - heroSize * 0.5, heroSize * 0.25, "#ffffff", 0.55 * Math.sin(glint * Math.PI));
-
-    const sponsor = sponsors.find((s) => s.id === id);
-    if (!sponsor) return;
-    const cx = tall ? w / 2 : w * 0.7;
-    const cw = tall ? w * 0.86 : w * 0.54;
-    const topY = tall ? h * 0.58 : h * 0.2;
-    const wipe = easeInOut((t - 1) / 0.9);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(cx - cw / 2, 0, cw * wipe, h);
-    ctx.clip();
-    const brandSize = fit(ctx, sponsor.brand, (s2) => `italic 900 ${s2}px ${SHOW}`, cw, Math.round(h * 0.13), 14);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (let k = 6; k >= 1; k--) {
-      ctx.fillStyle = blend(look.ink, look.accent, k / 8);
-      ctx.fillText(sponsor.brand, cx + k * brandSize * 0.012, topY + brandSize * 0.6 + k * brandSize * 0.016);
-    }
-    ctx.fillStyle = "#fffaf0";
-    ctx.fillText(sponsor.brand, cx, topY + brandSize * 0.6);
-    ctx.restore();
-    ctx.globalAlpha = easeOut((t - 1.6) / 0.8);
-    ctx.fillStyle = "rgba(255,250,240,0.85)";
-    ctx.font = `800 ${Math.round(h * 0.03)}px ${SANS}`;
-    ctx.textAlign = "center";
-    ctx.fillText(sponsor.what.toUpperCase().split("").join(" "), cx, topY + h * 0.19);
-    ctx.globalAlpha = 1;
-
-    const words = LYRICS[id];
-    ctx.font = `900 ${Math.round(h * 0.068)}px ${SHOW}`;
-    const widths = words.map((word) => ctx.measureText(joins(word) ? sungText(word) : `${word} `).width);
-    const total = widths.reduce((a2, b2) => a2 + b2, 0);
-    let x = cx - total / 2;
-    const ly = topY + h * 0.3;
-    ctx.textAlign = "left";
-    ctx.globalAlpha = easeOut((t - 1.2) / 0.6);
-    words.forEach((word, i) => {
-      const at = BOUNCE_DELAY_S + i * BOUNCE_STEP_S;
-      ctx.fillStyle = t >= at ? "#fffaf0" : "rgba(255,250,240,0.3)";
-      ctx.fillText(sungText(word), x, ly);
-      if (t >= at - BOUNCE_STEP_S && t < at + 0.05) {
-        const p2 = clamp((t - (at - BOUNCE_STEP_S)) / BOUNCE_STEP_S);
-        const from = x - (widths[i - 1] ?? widths[i] ?? 20);
-        const bx = from + (x - from) * p2 + (widths[i] ?? 20) * 0.3;
-        const by = ly - h * 0.05 - Math.sin(p2 * Math.PI) * h * 0.07;
-        light(ctx, bx, by, 9, "#ffe9a0", 0.9);
-        ctx.fillStyle = "#fffef0";
-        ctx.beginPath();
-        ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      x += widths[i] ?? 0;
-    });
-    ctx.globalAlpha = 1;
-    ctx.textAlign = "center";
-    ctx.globalAlpha = easeOut((t - 4.2) / 0.9);
-    ctx.fillStyle = "rgba(255,250,240,0.9)";
-    const slogan = fitLines(ctx, `“${sponsor.line}”`, (s2) => `italic 600 ${s2}px ${SHOW}`, cw, 2, Math.round(h * 0.042), 9);
-    ctx.font = `italic 600 ${slogan.size}px ${SHOW}`;
-    slogan.lines.forEach((line, i) => ctx.fillText(line, cx, topY + h * 0.42 + i * slogan.size * 1.2));
-    ctx.globalAlpha = 1;
-    const stamp = settle((t - 4.9) / 0.8);
-    if (stamp > 0) {
-      ctx.save();
-      ctx.translate(tall ? w * 0.8 : px - heroSize * 0.62, tall ? h * 0.14 : floor - heroSize * 0.72);
-      ctx.rotate(0.16);
-      ctx.scale(stamp, stamp);
-      const r = h * 0.08;
+    const scale = Math.min(w*.58,h*(id==="rover" ? .52 : .47));
+    const x = w*.405;
+    const floor = h*.718;
+    light(ctx,x,h*.51,unit*.4,"#ffe7aa",.39);
+    onFloor(ctx,x,floor,scale,()=>product(ctx,id,x,floor,scale,t,0));
+    if (t>.44) {
+      const pop = settle((t-.44)/.33);
+      const radius=unit*.132;
+      ctx.save(); ctx.translate(w*.769,h*.465); ctx.rotate(.145); ctx.scale(pop,pop);
       ctx.beginPath();
-      for (let k = 0; k < 24; k++) {
-        const a2 = (k / 24) * Math.PI * 2;
-        ctx.lineTo(Math.cos(a2) * r * (k % 2 ? 0.82 : 1), Math.sin(a2) * r * (k % 2 ? 0.82 : 1));
+      for(let i=0;i<44;i++){
+        const r = radius*(i%2?1:1.14), a = i*Math.PI/22;
+        ctx.lineTo(r*Math.cos(a),r*Math.sin(a));
       }
-      ctx.fillStyle = look.accent;
-      ctx.fill();
-      ctx.fillStyle = "#fffaf0";
-      ctx.textBaseline = "middle";
-      const [first, ...rest] = sponsor.price.split(" ");
-      ctx.font = `800 ${Math.round(r * 0.24)}px ${SANS}`;
-      ctx.fillText((first ?? "").toUpperCase(), 0, -r * 0.3);
-      ctx.font = `900 ${Math.round(r * 0.36)}px ${SHOW}`;
-      ctx.fillText(rest.slice(0, 1).join(" "), 0, r * 0.04);
-      ctx.font = `800 ${Math.round(r * 0.2)}px ${SANS}`;
-      ctx.fillText(rest.slice(1).join(" ").toUpperCase(), 0, r * 0.36);
+      ctx.closePath(); ctx.fillStyle=gold; ctx.fill();
+      label(ctx,sponsor.price.split(" ")[1]!,0,-radius*.16,radius*1.64,radius*.72,ink,"title");
+      label(ctx,"CREDITS",0,radius*.44,radius*1.53,radius*.3,ink);
       ctx.restore();
     }
-
-    // Where it's from: standard issue in the habitats of tonight's sponsor.
-    ctx.globalAlpha = easeOut((t - 3.2) / 0.8);
-    ctx.fillStyle = rgba(look.accent, 0.95);
-    const issued = fit(ctx, "STANDARD ISSUE · THE LAST CREW ON MARS", (s2) => `800 ${s2}px ${SANS}`, cw, Math.round(h * 0.032), 7);
-    ctx.font = `800 ${issued}px ${SANS}`;
-    ctx.textAlign = "center";
-    ctx.fillText("STANDARD ISSUE · THE LAST CREW ON MARS", cx, topY + h * (tall ? 0.36 : 0.53));
-    ctx.globalAlpha = 1;
-
-    // And the host's read, as 1968 did it: Pimm pops up to vouch for it.
-    const pop = settle((t - 2.6) / 0.6);
-    if (pop > 0) {
-      const pimmH = h * (tall ? 0.24 : 0.4);
-      const pimmX = tall ? w * 0.14 : w * 0.1;
-      const pimmFloor = h * 1.02 + (1 - pop) * pimmH * 0.8;
-      drawPimm(ctx, pimmX, pimmFloor, pimmH, "wave", t - 2.6, clock, false, t > 3.1 && t < 3.9, [0.8, -0.2], t > 5.6 ? "wink" : t > 3.1 && t < 3.9 ? "talk" : "happy");
-      if (t > 3.1) bubble(ctx, pimmX + pimmH * 0.42, pimmFloor - pimmH * 0.66, tall ? w * 0.36 : w * 0.2, "Crew-approved!", t - 3.1, pimmX + pimmH * 0.22, pimmFloor - pimmH * 0.78);
-    }
+    ctx.fillStyle=ink;ctx.fillRect(0,h*.754,w,h*.246);
+    stripe(ctx,w,h*.746,h*.008);
+    label(ctx,look.promise,w/2,h*.834,w*.84,h*.072,paper,"title");
+    label(ctx,look.terms,w/2,h*.913,w*.82,h*.036,gold);
   }
 }
 
@@ -662,8 +545,8 @@ export function adScene(index: number, startedAt: number | null, loop = false): 
     id: `ad-${id}-${startedAt ?? "held"}`,
     draw(ctx, w, h, now) {
       const elapsed = startedAt === null ? 0 : now - startedAt;
-      const ms = loop ? elapsed % (AD_MS + 1500) : elapsed;
-      const clamped = Math.min(ms, AD_MS - 1);
+      const ms = loop ? elapsed % (AD_MS + 150) : elapsed;
+      const clamped = clamp(ms, 0, AD_MS - 1);
       let index = AD_AT.findIndex((at, i) => clamped >= at && clamped < at + (AD_BEATS[i] ?? 0));
       if (index < 0) index = AD_BEATS.length - 1;
       const t = (clamped - (AD_AT[index] ?? 0)) / 1000;
@@ -672,10 +555,10 @@ export function adScene(index: number, startedAt: number | null, loop = false): 
       ctx.save();
       ctx.translate(Math.sin(clock * 1.3) * 0.4, Math.sin(clock * 1.7) * 0.5);
       beat(ctx, w, h, id, index, t, clock);
-      if (index > 0 && t < DISSOLVE) {
-        ctx.globalAlpha = 1 - easeInOut(t / DISSOLVE);
-        beat(ctx, w, h, id, index - 1, (AD_BEATS[index - 1] ?? 0) / 1000 + t, clock);
-        ctx.globalAlpha = 1;
+      const edge = Math.min(t, ((AD_BEATS[index] ?? 0)/1000)-t);
+      if (edge < .105 && index < 3) {
+        ctx.fillStyle = `rgba(22,10,20,${1-easeOut(edge/.105)})`;
+        ctx.fillRect(-1,-1,w+2,h+2);
       }
       ctx.restore();
       // A faded print: warm, lifted, a little tired.

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { stations, SHOW_STATION } from "../game/episode";
 import { sfx, soundStore } from "../audio/sfx";
 import { ChannelDial } from "./ChannelDial";
 import { Broadcast } from "../broadcast/Broadcast";
@@ -18,14 +19,10 @@ interface TelevisionProps {
   power: boolean;
   onTogglePower: () => void;
   tuning: boolean;
-  /** Nothing on this channel: all snow. */
-  snow: boolean;
-  /** A poor signal: a little snow stays on the picture. */
-  weak: boolean;
   /** The colour the picture is currently throwing into the room. */
   glow: string;
   dial: number;
-  dialLocked: boolean;
+  quiet: boolean;
   onDial: (index: number) => void;
   seconds: number;
   clockLive: boolean;
@@ -118,15 +115,19 @@ function Jewel({ color, lit, label }: { color: "green" | "red" | "amber"; lit: b
   );
 }
 
+const portable = matchMedia("(max-width: 1000px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape)");
+function watchSize(onChange: () => void) {
+  portable.addEventListener("change", onChange);
+  return () => portable.removeEventListener("change", onChange);
+}
+
 export function Television({
   power,
   onTogglePower,
   tuning,
-  snow,
-  weak,
   glow,
   dial,
-  dialLocked,
+  quiet,
   onDial,
   seconds,
   clockLive,
@@ -140,6 +141,7 @@ export function Television({
   const tube = useRef<HTMLDivElement>(null);
   useAdaptiveQuality();
   useGlassParallax(tube);
+  const compact = useSyncExternalStore(watchSize, () => portable.matches);
   const sound = useSyncExternalStore(soundStore.subscribe, soundStore.get);
   // The dot only lingers if the set has actually been on.
   const wasOn = useRef(power);
@@ -161,10 +163,12 @@ export function Television({
       <div className="room__tint room__tint--wrong" aria-hidden="true" />
       <div className="room__boards" aria-hidden="true" />
       <div className="shelf" aria-hidden="true" />
+      {!compact && <>
       <MarsWindow />
       <LightSwitch />
       <AlarmClock />
       <LavaLamp />
+      </>}
 
       <div className="tv" data-tuning={tuning}>
         <svg className="antenna" viewBox="0 0 300 120" aria-hidden="true">
@@ -186,7 +190,7 @@ export function Television({
               ref={tube}
               className={`tube${power ? " tube--on" : ""}${wasOn.current ? " tube--was-on" : ""}`}
             >
-              <Broadcast scene={scene} power={power} tuning={tuning} snow={snow} weak={weak} color={color} tint={tint} quiet={dialLocked || stage !== "asking"} />
+              <Broadcast scene={scene} power={power} tuning={tuning} color={color} tint={tint} quiet={quiet || stage !== "asking"} />
               <div className="picture" inert={!power}>
                 {children}
               </div>
@@ -212,7 +216,11 @@ export function Television({
               <small>Sol Brand Solid State · Model 68</small>
             </p>
 
-            <ChannelDial value={dial} disabled={dialLocked} onChange={onDial} />
+            <div className="portable-id" aria-hidden="true">
+              <b>KMRS · {stations[dial]?.number}</b>
+              <span>{power ? stations[dial]?.title : "Standby"}</span>
+            </div>
+            <ChannelDial value={dial} onChange={onDial} />
 
             <div className="panel__small-knobs">
               <button type="button" className={`mini-knob${power ? "" : " mini-knob--waiting"}`} aria-pressed={power} aria-label="Power" onClick={onTogglePower}>
@@ -228,7 +236,10 @@ export function Television({
             </div>
 
             <div className="panel__instruments">
-              <TimeMeter seconds={seconds} live={clockLive} />
+              {compact && clockLive && <div className="portable-time" role="timer" aria-label={`${seconds} seconds left`} style={{ "--seconds": `${seconds * 10}%` } as React.CSSProperties}>
+                <b>{dial === SHOW_STATION ? seconds : "Ⅱ"}</b>
+              </div>}
+              {!compact && <TimeMeter seconds={seconds} live={clockLive} />}
               <div className="panel__score">
                 <span className="engraved engraved--small">Score</span>
                 <ScoreCounter value={score} />

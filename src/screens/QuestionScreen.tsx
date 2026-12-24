@@ -1,3 +1,4 @@
+import { showClock } from "../game/timeline";
 import { useEffect, useRef, useState } from "react";
 import { sfx } from "../audio/sfx";
 import { studioLayout } from "../broadcast/studio";
@@ -57,13 +58,13 @@ export function QuestionScreen({
   const missed = verdict && !last.isCorrect;
   useEffect(() => {
     if (!missed || prefersReducedMotion()) return;
-    const timer = setTimeout(() => sfx.reveal(), LATE_REVEAL_MS);
-    return () => clearTimeout(timer);
+    const timer = showClock.after(() => sfx.reveal(), LATE_REVEAL_MS);
+    return () => timer();
   }, [missed]);
 
   // New question: bring keyboard and screen-reader focus to it.
   useEffect(() => {
-    if (paused) return;
+    if (paused || document.activeElement?.closest(".dial")) return;
     promptRef.current?.focus({ preventScroll: true });
     onFocusOption(null);
   }, [question?.id, onFocusOption, paused]);
@@ -92,6 +93,7 @@ export function QuestionScreen({
   const w = 1000;
   const h = w / aspect;
   const layout = studioLayout(w, h);
+  const hitPadding = layout.gap / 2;
   const announcement = verdict
     ? last.isCorrect
       ? `Correct. Plus ${last.points} points.`
@@ -105,6 +107,7 @@ export function QuestionScreen({
       ref={root}
       className="controls"
       inert={paused}
+      hidden={paused}
       onClick={() => {
         if (stage === "verdict") onAdvance();
       }}
@@ -121,7 +124,7 @@ export function QuestionScreen({
               <button
                 type="button"
                 className="hit"
-                style={{ left: `${(r.x / w) * 100}%`, top: `${(r.y / h) * 100}%`, width: `${(r.w / w) * 100}%`, height: `${(r.h / h) * 100}%` }}
+                style={{ left: `${(r.x / w) * 100}%`, top: `${((r.y - hitPadding) / h) * 100}%`, width: `${(r.w / w) * 100}%`, height: `${((r.h + layout.gap) / h) * 100}%` }}
                 disabled={beat !== "asking" || paused}
                 aria-label={`${i + 1}: ${option}`}
                 onClick={(event) => {

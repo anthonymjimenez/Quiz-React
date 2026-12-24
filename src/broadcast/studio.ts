@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "../tv/reducedMotion";
 import type { AnswerRecord, Question } from "../game/types";
 import { blend, bulbFrame, cached, clamp, type Ctx, easeInOut, easeOut, fit, fitLines, light, rand, type Rect, rgba, rr, SANS, type Scene, settle, SHOW, wrap } from "./paint";
 import type { ArtName } from "./art";
@@ -28,14 +29,16 @@ export type { Rect };
 
 /** Where the board and its four lamp windows are, in camera pixels. */
 export function studioLayout(w: number, h: number) {
-  const tall = h > w;
-  // The board is built into the studio wall: wide, high and central.
-  const board: Rect = tall ? { x: w * 0.05, y: h * 0.08, w: w * 0.9, h: h * 0.56 } : { x: w * 0.12, y: h * 0.1, w: w * 0.76, h: h * 0.48 };
-  const pad = board.w * 0.035;
-  const glass: Rect = { x: board.x + pad, y: board.y + pad, w: board.w - pad * 2, h: board.h * (tall ? 0.28 : 0.34) };
+  const tall = h > w * 1.06;
+  const short = tall && h < w * 1.5;
+  const board: Rect = tall
+    ? { x: w * .05, y: h * .08, w: w * .9, h: h * (short ? .60 : .56) }
+    : { x: w * .105, y: h * .09, w: w * .79, h: h * .523 };
+  const pad = Math.min(board.w * .031, h * .024);
+  const glass: Rect = { x: board.x + pad, y: board.y + pad, w: board.w - pad * 2, h: board.h * (tall ? .27 : .32) };
   const top = glass.y + glass.h + pad * 0.9;
   const bottom = board.y + board.h - pad;
-  const gap = pad * 0.7;
+  const gap = pad * 0.64;
   const answers: Rect[] = [];
   for (let i = 0; i < 4; i++) {
     if (tall) {
@@ -47,7 +50,7 @@ export function studioLayout(w: number, h: number) {
       answers.push({ x: glass.x + (i % 2) * (colW + gap), y: top + Math.floor(i / 2) * (rowH + gap), w: colW, h: rowH });
     }
   }
-  return { board, glass, answers, tall };
+  return { board, glass, answers, tall, gap };
 }
 
 /** The board's hardware: a chrome frame around a deep, dark glass panel. Painted once per round. */
@@ -229,11 +232,13 @@ function podium(ctx: Ctx, x: number, floor: number, width: number, sprite: ArtNa
 }
 
 export function studioScene(shot: StudioShot): Scene {
+  const still = prefersReducedMotion();
   const { question } = shot;
   const { a, b, deep } = question.look;
   return {
     id: `studio-${question.id}`,
     draw(ctx, w, h, now) {
+      if (still) now = Math.max(shot.shownAt,shot.stageAt) + 1700;
       const t = now / 1000;
       const since = (now - shot.stageAt) / 1000;
       const shown = (now - shot.shownAt) / 1000;
@@ -309,7 +314,7 @@ export function studioScene(shot: StudioShot): Scene {
       ctx.strokeStyle = rgba(a, 0.8);
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      const headSize = Math.max(8, Math.round(glass.h * (tall ? 0.1 : 0.13)));
+      const headSize = Math.max(9, Math.round(glass.h * (tall ? 0.13 : 0.15)));
       ctx.font = `italic 800 ${headSize}px ${SHOW}`;
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
@@ -317,7 +322,7 @@ export function studioScene(shot: StudioShot): Scene {
       const headY = glass.y + headSize * 1.1;
       ctx.fillText(shot.round === shot.rounds ? "Final round" : `Round ${shot.round}`, glass.x + 10, headY);
       ctx.textAlign = "right";
-      ctx.fillText(`${shot.round === shot.rounds ? "Grand prize · " : ""}${question.points}${shot.multiplier > 1 ? ` ×${shot.multiplier}` : ""}`, glass.x + glass.w - 10, headY);
+      ctx.fillText(`${question.points}${shot.multiplier > 1 ? ` ×${shot.multiplier}` : ""}`, glass.x + glass.w - 10, headY);
       for (let i = 0; i < shot.rounds; i++) {
         const answer = i === shot.round - 1 && shot.stage !== "verdict" ? undefined : shot.answers[i];
         const color = answer ? (answer.isCorrect ? "#8dff6e" : "#ff5a3c") : i === shot.round - 1 ? "#fff6dd" : null;
@@ -347,7 +352,7 @@ export function studioScene(shot: StudioShot): Scene {
       layout.answers.forEach((r, i) => {
         const option = question.options[i];
         if (!option) return;
-        const arrive = easeOut((shown - 0.25 - i * 0.1) / 0.5);
+        const arrive = .4 + .6*easeOut((shown - i * .055) / .28);
         if (arrive <= 0) return;
         ctx.save();
         ctx.globalAlpha = arrive;
@@ -402,7 +407,7 @@ export function studioScene(shot: StudioShot): Scene {
 
       // The contestants at their podiums: you, and Wick from the habitat next door.
       const yours = shot.stage === "locked" ? "#ffc247" : verdict === "right" ? "#8dff6e" : verdict === "wrong" ? "#ff4a2e" : null;
-      const pw = tall ? w * 0.26 : w * 0.15;
+      const pw = Math.min(tall ? w * .26 : w * .15, (h - board.y - board.h) / 2.41);
       const floor = h * 1.01;
       // You buzz in and lean toward the board; Wick, your rival, watches, then takes your
       // result the other way: a jump if you miss, a long face if you score.
@@ -413,13 +418,13 @@ export function studioScene(shot: StudioShot): Scene {
 
       // Pimm, the host, between them at his lectern: facing you, reacting to everything.
       const mood: PimmMood = shot.stage === "locked" ? "lean" : verdict === "right" ? "cheer" : verdict === "wrong" ? "slump" : "idle";
-      const pimmH = tall ? h * 0.28 : h * 0.44;
+      const pimmH = (h - board.y - board.h) * (tall ? .76 : .96);
       const pimmFloor = h * 1.01;
       const line = pimmLine(shot.stage, shot.round, shot.rounds, last ? last.isCorrect : null, last?.given === null, streakNow, shot.round * 7 + shot.answers.length);
       const saying = shot.stage === "asking" ? (shown > 0.4 && shown < 3.2 ? shown - 0.4 : -1) : since;
       const talking = saying >= 0 && saying < 1.1;
       drawPimm(ctx, w / 2, pimmFloor, pimmH, mood, shot.stage === "asking" ? shown : since, t, true, talking, [0, -0.7]);
-      if (line && saying >= 0) bubble(ctx, w * 0.67, board.y + board.h + h * 0.09, tall ? w * 0.32 : w * 0.194, line, saying, w / 2 + pimmH * 0.16, pimmFloor - pimmH * 0.8);
+      if (line && saying >= 0) bubble(ctx, w * (tall ? .635 : .657), board.y + board.h + h * .084, Math.min(w * (tall ? .305 : .194), h * .24), line, saying, w / 2 + pimmH * 0.16, pimmFloor - pimmH * 0.8);
       ctx.restore();
       return true;
     },

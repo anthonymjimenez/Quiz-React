@@ -1,0 +1,106 @@
+.portable-id, .portable-time { display: none; }
+
+/* Portable receiver. Keep the screen dimensions fixed when a new row of controls appears. */
+@media (max-width: 1000px) and (orientation: portrait), (max-height: 540px) and (orientation: landscape) {
+  .room { height: 100dvh; width: 100%; min-height: 0; padding: 0; align-items: stretch; }
+  .room .tv { display: flex; width: 100%; height: 100%; min-height: 0; transform: none; }
+  .antenna, .room .tv__feet, .shelf, .tv__light, .room__boards, .wall { display: none; }
+  .room .cabinet {
+    width: 100%; height: 100%; min-height: 0; aspect-ratio: auto;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "bezel" "panel" "apron";
+    grid-template-rows: minmax(0,1fr) auto 64px;
+    gap: 8px;
+    border-radius: 0;
+    padding: max(12px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+    background-color: #512a17;
+  }
+  .cabinet::before { inset: 5px; border-radius: 11px; }
+  .cabinet .bezel { padding: 4px; border-radius: 24px; min-height: 0; }
+  .cabinet .panel {
+    display: grid;
+    grid-template-areas: "station score knobs" "dial dial dial";
+    grid-template-columns: minmax(0,1fr) auto auto;
+    padding: 5px 9px 9px;
+    border-radius: 9px;
+    gap: 4px 10px;
+    align-items: center;
+    min-width: 0;
+  }
+  .panel :is(.screw,.badge,.panel__lamps,.grille,.meter,.knob,.dial__legend,.mini-knob:has(input)) { display: none; }
+  .portable-id { display: grid; grid-area: station; min-width: 0; gap: 4px; align-content: center; }
+  .portable-id b { font: 800 11px/1 var(--font-sans); color: #fff2ce; letter-spacing: .12em; }
+  .portable-id b::before { content: ""; display: inline-block; width: 17px; height: 9px; background: linear-gradient(110deg,#ff603e 33%,#ffbd48 33% 66%,#59cabe 66%); transform: skewX(-16deg); margin-right: 6px; }
+  .portable-id span { font: 600 clamp(11px,3.4vw,15px)/1.2 var(--font-sans); color: #ffbb79; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panel .panel__instruments { grid-area: score; flex-direction: row; gap: 7px; width: auto; justify-content: center; }
+  .portable-time { display: grid; width: 36px; height: 36px; border-radius: 50%; background: conic-gradient(#ffc059 var(--seconds), #55504c 0); padding: 3px; }
+  .portable-time b { display: grid; place-items: center; background: #201e21; border-radius: inherit; font: 800 15px/1 var(--font-sans); color: #fff7d4; }
+  .panel .panel__score { align-items: center; gap: 2px; width: auto; flex-direction: column; }
+  .panel__score .engraved { font-size: 9px; letter-spacing: .2em; }
+  .panel .drum { --h: clamp(18px,4.9vw,25px); }
+  .panel .counter { padding: 2px; }
+  .panel .panel__small-knobs { grid-area: knobs; grid-template-columns: repeat(2,44px); gap: 0; }
+  .panel .mini-knob { width: 44px; height: 48px; justify-content: center; gap: 4px; }
+  .panel .mini-knob__body { width: 26px; height: 26px; }
+  .panel .mini-knob .engraved { font-size: 8px; letter-spacing: .07em; }
+  .mini-knob[aria-pressed="true"] .engraved { color: #ffca87; }
+  .panel .dial { grid-area: dial; width: 100%; min-inline-size: 0; }
+  .panel .dial__face { display: grid; width: 100%; height: auto; grid-template-columns: repeat(8,1fr); background: #171516; gap: 3px; padding: 4px; border-radius: 6px; box-shadow: inset 0 2px 5px black, 0 1px 0 #908477; }
+  .dial .dial__stop {
+    position: relative; inset: auto; transform: none; margin: 0; width: auto; height: 44px;
+    font: 900 16px/1 var(--font-sans); color: #281a16;
+  }
+  .dial .dial__stop > span[aria-hidden] {
+    border-radius: 4px; background: linear-gradient(#fff7de,#c0aa8c);
+    height: calc(100% - 4px); color: #271910; box-shadow: inset 0 1px 1px white,0 3px 0 #655342;
+  }
+  .dial .dial__stop input:checked + span { background: linear-gradient(#ff9e56,#fa5526); box-shadow: inset 0 2px 3px #b44823,0 0 10px #fe62395c; color:#210f06; transform: translateY(2px); }
+  .cabinet .apron { min-height: 0; padding: 9px; border-radius: 9px; }
+  .apron .apron__row { gap: 11px; padding: 0; flex-wrap: nowrap; }
+  .apron .apron__status,.apron .keys--answers { display: none; }
+  .apron .quiet-button, .apron .start {
+    flex: 1 1 0; min-width: 0; height: 44px; padding-inline: 4px; min-height: 44px; justify-content: center;
+    text-align: center; white-space: nowrap; font-size: clamp(10px,2.85vw,14px); letter-spacing: .055em; border-radius: 5px;
+  }
+  .apron .start { flex-grow: 1.18; }
+  .apron .apron__row--intro a { flex: 2 1 0; white-space: normal; }
+  .apron .quiet-button[aria-pressed] { gap: 5px; }
+  .apron .apron__row:has(.keys) .quiet-button { flex-grow: 0; flex-basis: 52%; }
+  .apron .apron__row:has(.keys) { justify-content: space-between; }
+  .apron .apron__row:has(.keys)::before { content: "KMRS   /   04"; color: #e7d8b9; letter-spacing: .16em; font: 800 12px var(--font-sans); padding-left: 6px; }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  .cabinet .panel { gap: 4px; padding-inline: 5px; }
+  .portable-id b { letter-spacing: .04em; font-size: 10px; }
+  .portable-id b::before { width: 11px; margin-right: 3px; }
+  .portable-time { width: 30px; height: 30px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .room .cabinet {
+    grid-template-columns: minmax(0,1fr) clamp(175px,28vw,238px);
+    grid-template-areas:"bezel panel" "bezel apron";
+    grid-template-rows:minmax(0,1fr) auto;
+  }
+  .cabinet .panel { grid-template-columns: 1fr 1fr; grid-template-areas:"station station" "score knobs" "dial dial"; justify-items:center; gap: 3px; padding: 5px; }
+  .portable-id { text-align: center; }
+  .portable-id span { font-size: 13px; }
+  .panel .panel__instruments { flex-direction: column; gap: 3px; }
+  .panel .panel__score .engraved { display:none; }
+  .panel .drum { --h: 17px; }
+  .portable-time { width: 28px; height: 28px; }
+  .portable-time b { font-size: 13px; }
+  .panel .dial__face { grid-template-columns:repeat(4,1fr); }
+  .dial .dial__stop { height: clamp(32px,11dvh,46px); }
+  .cabinet .apron .apron__row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cabinet .apron .apron__row::before { display:none; }
+  .cabinet .apron .apron__row .start,.apron .apron__row:has(.keys) .quiet-button,.apron .apron__row--intro > * { grid-column:1/-1; }
+  .cabinet .apron .quiet-button,.cabinet .apron .start { font-size: 10px; height: clamp(30px,10dvh,44px); min-height: 0; white-space: normal; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .cabinet .apron .apron__row--channel .quiet-button { grid-column: 1/-1; }
+}
+@media (max-width: 1000px) and (orientation: portrait) and (max-height: 680px) {
+  .room .cabinet { gap: 6px; grid-template-rows:minmax(0,1fr) auto 59px; }
+  .cabinet .panel { padding-block: 2px 5px; gap: 2px 5px; }
+  .cabinet .apron { padding-block: 6px 9px; }
+}

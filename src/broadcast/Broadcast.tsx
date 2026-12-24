@@ -37,10 +37,6 @@ export interface BroadcastProps {
   power: boolean;
   /** A burst of snow while the channel changes. */
   tuning: boolean;
-  /** Nothing on this channel. */
-  snow: boolean;
-  /** A poor signal: a little snow on the picture. */
-  weak: boolean;
   /** The Color knob, 0 to 160. */
   color: number;
   /** The Tint knob, in degrees. */
@@ -74,10 +70,11 @@ export function Broadcast(props: BroadcastProps) {
       const long = scaleFor() ? CAMERA_LONG : CAMERA_LONG_SOFTWARE;
       camera.width = aspect >= 1 ? long : Math.round(long * aspect * 1.05);
       camera.height = aspect >= 1 ? Math.round(long / aspect) : Math.round(long * 1.05);
-      dirty = 3;
+      dirty = Math.max(3, dirty);
       schedule();
     };
 
+    let restart = 0;
     let frame = 0;
     let last = 0;
     let dirty = 3;
@@ -105,17 +102,10 @@ export function Broadcast(props: BroadcastProps) {
       if (!p.power) state.power = 0;
       // Changing channel: snow, and the vertical hold slipping before it catches.
       const tune = (now - tunedAt) / 420;
-      if (p.tuning || tune < 1) {
+      if (!still && (p.tuning || tune < 1)) {
         const k = p.tuning ? 1 : 1 - tune;
         state.snow = Math.max(state.snow, 0.85 * k);
         state.roll = 0.08 * k * k;
-        settled = false;
-      }
-      if (p.snow) {
-        state.snow = 0.93;
-        settled = false;
-      } else if (p.weak) {
-        state.snow = Math.max(state.snow, 0.12);
         settled = false;
       }
       state.saturation = p.color / 100;
@@ -174,7 +164,8 @@ export function Broadcast(props: BroadcastProps) {
       last = now;
       if (p.scene.id !== sceneId) {
         sceneId = p.scene.id;
-        dirty = 3;
+        // Drain the previous image out of the CRT history before parking a static card.
+        dirty = 12;
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
@@ -183,19 +174,20 @@ export function Broadcast(props: BroadcastProps) {
       const { state, settled } = signal(now);
       receiver.show(camera, state);
       // Keep going while anything moves; a few more frames let the phosphors fade.
-      if (moving && !still) dirty = 3;
-      else if (!settled) dirty = 3;
+      if (!settled) dirty = 12;
+      else if (moving && !still) dirty = 3;
       else dirty -= 1;
-      if (dirty > 0 || (p.power && !still && !decay && now < nextDecay && nextDecay - now < 200)) schedule();
+      if (dirty > 0) schedule();
       // Otherwise, rest until something changes, or the next episode of decay is due.
-      else if (p.power && !still) window.setTimeout(() => schedule(), Math.max(50, nextDecay - now));
+      else if (p.power && !still && !p.quiet) restart = window.setTimeout(schedule, Math.max(50, nextDecay - now));
     };
 
     const schedule = () => {
+      window.clearTimeout(restart);
       if (!frame) frame = requestAnimationFrame(render);
     };
     wake.current = () => {
-      dirty = 3;
+      dirty = Math.max(3, dirty);
       schedule();
     };
 
@@ -204,6 +196,7 @@ export function Broadcast(props: BroadcastProps) {
     fit();
     return () => {
       observer.disconnect();
+      window.clearTimeout(restart);
       cancelAnimationFrame(frame);
       wake.current = () => {};
     };
@@ -212,7 +205,7 @@ export function Broadcast(props: BroadcastProps) {
   // Any change of scene, power, channel or knob wakes the broadcast.
   useEffect(() => {
     wake.current();
-  }, [props.scene, props.power, props.tuning, props.snow, props.weak, props.color, props.tint]);
+  }, [props.scene, props.power, props.tuning, props.quiet, props.color, props.tint]);
 
   return <canvas ref={canvas} className="broadcast" aria-hidden="true" />;
 }

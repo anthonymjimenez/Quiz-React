@@ -31,6 +31,23 @@ describe("the episode", () => {
     }
   });
 
+  it("offers a different encore with the same stakes", () => {
+    const first = prepareEpisode();
+    const second = prepareEpisode(1);
+    expect(second.map(q => q.points)).toEqual(first.map(q => q.points));
+    expect(new Set([...first,...second].map(q => q.prompt)).size).toBe(8);
+    for (const q of second) {
+      expect(new Set(q.options).size).toBe(4);
+      expect(q.options).toContain(q.correct);
+    }
+  });
+
+  it("gives every dial position a distinct broadcast", () => {
+    expect(new Set(stations.map(s => s.number)).size).toBe(8);
+    expect(new Set(stations.map(s => s.title)).size).toBe(8);
+    expect(stations[SHOW_STATION]?.number).toBe(4);
+  });
+
   it("has the show on exactly one channel", () => {
     expect(stations.filter((station) => station.kind === "show")).toHaveLength(1);
     expect(SHOW_STATION).toBeGreaterThanOrEqual(0);
